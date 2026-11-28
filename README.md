@@ -4,9 +4,9 @@ Apuntes con texto, imágenes y archivos, organizados en carpetas. Edita con form
 
 **Versión en pruebas; puede contener errores.** Android 8.0 o superior.
 
-[Descargar beta 5 para Android](https://github.com/Yuuki-2026/DraftAI/releases/tag/v0.2.3-beta.5)
+[Descargar beta 6 para Android](https://github.com/Yuuki-2026/DraftAI/releases/tag/v0.2.3-beta.6)
 
-**Instalación limpia.** La beta 5 usa una firma distinta de la beta 4. Para probarla, usa un dispositivo sin beta 4. Desinstalar la beta 4 borra sus apuntes locales.
+**Instalación.** Puedes actualizar desde la beta 5. La beta 4 tiene otra firma y requiere una instalación limpia. Desinstalar la beta 4 borra sus apuntes locales.
 
 - Guardado manual con aviso al salir.
 - Temas con fecha y selección de contenido para resúmenes.

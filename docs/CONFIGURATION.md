@@ -22,9 +22,9 @@ El análisis directo admite texto e imágenes JPEG, PNG, WebP y GIF cuando el mo
 Firebase Authentication identifica cada cuenta. Invitado y cada cuenta tienen una bóveda independiente cifrada en el teléfono. Si se confirma el traslado de apuntes de Invitado, DraftAI copia y verifica los apuntes, los adjuntos y el historial antes de limpiar esa biblioteca. Las bibliotecas se guardan localmente.
 
 ## Firma Android
-La beta 5, compilación 11, usa el certificado de las versiones anteriores a la beta 4. Android requiere una instalación limpia si tienes beta 4. Desinstalar la beta 4 borra sus apuntes locales. Puedes probar en otro dispositivo y mantener la beta 4 instalada donde ya tienes tus apuntes.
+Las betas 5 y 6 comparten el certificado de las versiones anteriores a la beta 4. Puedes actualizar de la beta 5 a la beta 6. Android requiere una instalación limpia si tienes beta 4. Desinstalar la beta 4 borra sus apuntes locales. Puedes probar en otro dispositivo y mantener la beta 4 instalada donde ya tienes tus apuntes.
 
-La configuración local de Firebase incluye la firma de beta 4. Para validar Google en beta 5, registra la huella SHA-1 de la beta 5 y actualiza la configuración de Firebase. Invitado permite probar la biblioteca y conectar la IA con tu propia clave.
+La configuración local de Firebase incluye la firma de beta 4. Para validar Google en las betas 5 y 6, registra su huella SHA-1 y actualiza la configuración de Firebase. Invitado permite probar la biblioteca y conectar la IA con tu propia clave.
 
 El almacén de firma y sus contraseñas están excluidos de Git. Conserva una copia privada.
 
@@ -39,7 +39,7 @@ SHA-1: `BA:91:5F:8D:C3:A4:5F:5C:A6:FD:39:BD:90:5C:10:03:7A:1D:80:3B`
 
 SHA-256: `D3:4C:2B:F5:EF:AA:9A:5D:D3:AC:43:D4:4C:0B:FD:CA:C2:4F:DF:D1:C5:34:62:1B:10:2B:32:43:EB:71:5F:94`
 
-### Certificado de beta 5 y versiones anteriores a beta 4
+### Certificado de las betas 5 y 6 y de versiones anteriores a beta 4
 
 SHA-1: `57:6E:26:AB:21:54:B1:E6:BF:6F:0E:B1:6E:D9:28:5E:5C:1A:26:6E`
 
