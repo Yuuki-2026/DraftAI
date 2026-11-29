@@ -5,11 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:draft_ai/core/presentation/design.dart';
 import 'package:draft_ai/features/notes/domain/entities.dart';
+import 'package:draft_ai/features/notes/domain/note_sections.dart';
 import 'package:draft_ai/features/notes/domain/use_cases.dart';
 import 'package:draft_ai/features/notes/presentation/controller.dart';
 import 'package:draft_ai/features/notes/presentation/note_page.dart';
+import 'package:draft_ai/features/notes/presentation/note_reader.dart';
 
+import 'ai_adapter_test.dart' show IdentityStub;
 import 'support/memory_notes.dart';
+
+final _originalDate = DateTime(2026, 10, 15);
+final _editDate = DateTime(2026, 11, 28, 12);
+const _noteTitle = 'Sistemas operativos';
 
 Future<MemoryNotes> openEditor(WidgetTester tester, {bool edit = true}) async {
   tester.view.physicalSize = const Size(500, 1100);
@@ -21,10 +28,10 @@ Future<MemoryNotes> openEditor(WidgetTester tester, {bool edit = true}) async {
   final note = Note(
     id: 'n',
     folderId: 'f',
-    title: 'Sistemas operativos',
+    title: _noteTitle,
     plainText: 'Base',
-    createdAt: DateTime(2026, 10, 15),
-    updatedAt: DateTime(2026, 10, 15),
+    createdAt: _originalDate,
+    updatedAt: _originalDate,
   );
   repo.notes['n'] = note;
   addTearDown(repo.close);
@@ -32,8 +39,10 @@ Future<MemoryNotes> openEditor(WidgetTester tester, {bool edit = true}) async {
     ProviderScope(
       overrides: [
         notesPort.overrideWithValue(repo),
+        identityPort.overrideWithValue(IdentityStub()),
+        profileVaultPort.overrideWithValue(MemoryProfiles()),
         actionsPort.overrideWithValue(
-          NoteActions(repo, DateTime.now, () => 'new'),
+          NoteActions(repo, () => _editDate, () => 'new'),
         ),
       ],
       child: MaterialApp(
@@ -51,7 +60,8 @@ Future<MemoryNotes> openEditor(WidgetTester tester, {bool edit = true}) async {
             body: TextButton(
               onPressed: () => Navigator.of(c).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => NotePage(note: note, edit: edit),
+                  builder: (_) =>
+                      NotePage(note: repo.notes[note.id]!, edit: edit),
                 ),
               ),
               child: const Text('Abrir'),
@@ -130,13 +140,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.notes['n']!.plainText, contains('Base editado'));
     expect(find.text('Cambios guardados.'), findsOneWidget);
-    await tester.tap(find.text('Lectura').first);
+    await tester.tap(find.byTooltip('Lectura'));
     await tester.pumpAndSettle();
     expect(find.text('Modo lectura'), findsOneWidget);
     await tester.tap(find.byTooltip('Volver'));
     await tester.pumpAndSettle();
     expect(find.byType(NotePage), findsOneWidget);
-    expect(find.text('Vista del apunte'), findsOneWidget);
+    expect(find.text('Modo lectura'), findsNothing);
+    expect(find.byTooltip('Lectura'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text(_noteTitle)),
+      findsOneWidget,
+    );
+    expect(find.text('Base editado', findRichText: true), findsOneWidget);
+    await tester.tap(find.byTooltip('Volver'));
+    await tester.pumpAndSettle();
+    expect(find.text('Abrir'), findsOneWidget);
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+    final reopened = tester.widget<q.QuillEditor>(find.byType(q.QuillEditor));
+    expect(
+      reopened.controller.document.toPlainText(),
+      contains('Base editado'),
+    );
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
@@ -144,20 +170,41 @@ void main() {
   testWidgets(
     'add a topic inside the same note and save its date above the heading',
     (tester) async {
+      const newTopic = 'Gestión de señales';
       final repo = await openEditor(tester);
       await tester.ensureVisible(find.text('Añadir tema'));
       await tester.tap(find.text('Añadir tema'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).last, 'Gestión de señales');
+      await tester.enterText(find.byType(TextField).last, newTopic);
       await tester.tap(find.text('Añadir'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
       final saved = repo.notes['n']!;
-      expect(saved.plainText, contains('Gestión de señales'));
       expect(repo.notes.length, 1);
-      expect(saved.document, contains('"header":2'));
-      expect(saved.document, contains('"header":3'));
+      final previousStamp = NoteSections.label(_originalDate);
+      final newStamp = NoteSections.label(_editDate);
+      expect(
+        NoteSections.read(
+          saved,
+        ).map((section) => (section.title, NoteSections.label(section.date))),
+        [(_noteTitle, previousStamp), (newTopic, newStamp)],
+      );
+      expect(saved.plainText, contains('$previousStamp\n$_noteTitle\nBase'));
+      expect(saved.plainText, contains('$newStamp\n$newTopic'));
+
+      Finder visibleText(String text) => find.descendant(
+        of: find.byType(NoteReader),
+        matching: find.text(text, findRichText: true),
+      );
+      final stamp = visibleText(newStamp);
+      final heading = visibleText(newTopic);
+      expect(stamp, findsOneWidget);
+      expect(heading, findsOneWidget);
+      expect(
+        tester.getTopLeft(stamp).dy,
+        lessThan(tester.getTopLeft(heading).dy),
+      );
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.pump();

@@ -199,7 +199,7 @@ class _NotePageState extends ConsumerState<NotePage> {
       await activeSave;
     }
     if (!dirty) return true;
-    final snapshot = NoteSections.stamp(_snapshot(), committed, DateTime.now());
+    final snapshot = _snapshot();
     dirty = false;
     final future = _persist(snapshot);
     activeSave = future;
