@@ -190,7 +190,9 @@ abstract final class NoteDocument {
         final table = value[tableKey];
         if (table is String) {
           final plain = tableText(table);
-          if (plain.isNotEmpty) result.add(DocumentPart(text: plain));
+          if (plain.isNotEmpty) {
+            result.add(DocumentPart(text: plain, isTable: true));
+          }
         }
       } else if (value is String) {
         final lines = value.split('\n');
@@ -248,6 +250,7 @@ class DocumentPart {
   final String? attachmentId;
   final int heading;
   final bool bullet;
+  final bool isTable;
   final double imageWidth;
   final String imageAlignment;
   const DocumentPart({
@@ -255,6 +258,7 @@ class DocumentPart {
     this.attachmentId,
     this.heading = 0,
     this.bullet = false,
+    this.isTable = false,
     this.imageWidth = 1,
     this.imageAlignment = 'center',
   });

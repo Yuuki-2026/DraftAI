@@ -1,10 +1,10 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
-import 'package:pdf/widgets.dart' as pw;
 
 const _formulaPixelRatio = 4.0;
 
@@ -25,7 +25,14 @@ class _FormulaRenderView extends RenderView {
   }
 }
 
-Future<pw.WidgetSpan?> renderPdfFormula(
+typedef RenderedFormula = ({
+  Uint8List bytes,
+  double width,
+  double height,
+  double baseline,
+});
+
+Future<RenderedFormula?> renderExportFormula(
   String tex, {
   required bool display,
   required double fontSize,
@@ -69,7 +76,7 @@ Future<pw.WidgetSpan?> renderPdfFormula(
     pipeline.flushCompositingBits();
     pipeline.flushPaint();
 
-    // Fit oversized formulas on A4 while keeping their proportions.
+    // Fit oversized formulas to the export area while keeping their proportions.
     final scale = math.min(1.0, maxWidth / size.longestSide);
     final descent = size.height - (renderView.baseline ?? size.height);
     final image = await boundary.toImage(
@@ -78,15 +85,11 @@ Future<pw.WidgetSpan?> renderPdfFormula(
     try {
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       if (png == null) return null;
-      return pw.WidgetSpan(
+      return (
+        bytes: png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
+        width: size.width * scale,
+        height: size.height * scale,
         baseline: -descent * scale,
-        child: pw.Image(
-          pw.MemoryImage(
-            png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
-          ),
-          width: size.width * scale,
-          height: size.height * scale,
-        ),
       );
     } finally {
       image.dispose();

@@ -13,7 +13,7 @@ import '../../notes/domain/entities.dart';
 import '../../notes/domain/note_document.dart';
 import '../../notes/domain/ports.dart';
 import '../../notes/data/note_mapper.dart';
-import 'pdf_formula.dart';
+import 'export_formula.dart';
 
 class DocumentExport
     implements ConfigurableExportService, PlainTextExportService {
@@ -24,6 +24,12 @@ class DocumentExport
   static final _formulaPattern = RegExp(
     r'\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<!\\)\$([^\n$]+?)(?<!\\)\$',
   );
+
+  static String _formulaSource(Match match) =>
+      match[1] ?? match[2] ?? match[3] ?? match[4]!;
+
+  static bool _isDisplayFormula(Match match) =>
+      match[1] != null || match[2] != null;
 
   Future<void> _share(String name, List<int> bytes, String mime) async {
     final dir = Directory(p.join(cache.path, 'draftai_exports'));
@@ -56,70 +62,129 @@ class DocumentExport
     return name.isEmpty ? 'archivo' : name;
   }
 
-  String _mathText(String source) {
-    var value = source
-        .replaceAll(r'\left', '')
-        .replaceAll(r'\right', '')
-        .replaceAll(r'\,', ' ')
-        .replaceAll(r'\;', ' ')
-        .replaceAll(r'\quad', '  ')
-        .replaceAll(r'\cdot', ' · ')
-        .replaceAll(r'\times', ' × ')
-        .replaceAll(r'\div', ' ÷ ')
-        .replaceAll(r'\pm', ' ± ')
-        .replaceAll(r'\leq', ' ≤ ')
-        .replaceAll(r'\geq', ' ≥ ')
-        .replaceAll(r'\neq', ' ≠ ')
-        .replaceAll(r'\approx', ' ≈ ')
-        .replaceAll(r'\rightarrow', ' → ')
-        .replaceAll(r'\infty', '∞')
-        .replaceAll(r'\pi', 'π')
-        .replaceAll(r'\theta', 'θ')
-        .replaceAll(r'\alpha', 'α')
-        .replaceAll(r'\beta', 'β')
-        .replaceAll(r'\gamma', 'γ')
-        .replaceAll(r'\lambda', 'λ')
-        .replaceAll(r'\mu', 'μ')
-        .replaceAll(r'\sigma', 'σ')
-        .replaceAll(r'\omega', 'ω')
-        .replaceAll(r'\sum', 'Σ')
-        .replaceAll(r'\int', '∫')
-        .replaceAll(r'\sin', 'sin')
-        .replaceAll(r'\cos', 'cos')
-        .replaceAll(r'\tan', 'tan')
-        .replaceAll(r'\log', 'log')
-        .replaceAll(r'\ln', 'ln')
-        .replaceAll(r'\lim', 'lim')
-        .replaceAll(r'\max', 'max')
-        .replaceAll(r'\min', 'min')
-        .replaceAll(RegExp(r'\\(?:begin|end)\{[^}]+\}'), '')
-        .replaceAll(r'\\\\', '; ')
-        .replaceAll('&', ' ');
-    value = value.replaceAllMapped(
-      RegExp(r'\\frac\{([^{}]*)\}\{([^{}]*)\}'),
-      (match) => '(${match.group(1)})/(${match.group(2)})',
-    );
-    value = value.replaceAllMapped(
-      RegExp(r'\\sqrt\{([^{}]*)\}'),
-      (match) => '√(${match.group(1)})',
-    );
-    value = value
+  static const _mathSymbols = {
+    r'\,': ' ',
+    r'\;': ' ',
+    r'\quad': '  ',
+    r'\cdot': ' · ',
+    r'\times': ' × ',
+    r'\div': ' ÷ ',
+    r'\pm': ' ± ',
+    r'\leq': ' ≤ ',
+    r'\geq': ' ≥ ',
+    r'\neq': ' ≠ ',
+    r'\approx': ' ≈ ',
+    r'\rightarrow': ' → ',
+    r'\infty': '∞',
+    r'\pi': 'π',
+    r'\theta': 'θ',
+    r'\alpha': 'α',
+    r'\beta': 'β',
+    r'\gamma': 'γ',
+    r'\lambda': 'λ',
+    r'\mu': 'μ',
+    r'\sigma': 'σ',
+    r'\omega': 'ω',
+    r'\sum': '∑',
+    r'\int': '∫',
+    r'\sin': 'sin',
+    r'\cos': 'cos',
+    r'\tan': 'tan',
+    r'\log': 'log',
+    r'\ln': 'ln',
+    r'\lim': 'lim',
+    r'\max': 'max',
+    r'\min': 'min',
+  };
+
+  String? _mathText(String source) {
+    final value = source
+        .replaceAllMapped(
+          RegExp(r'\\(?:[a-zA-Z]+|.)'),
+          (match) => _mathSymbols[match[0]] ?? match[0]!,
+        )
+        .replaceAllMapped(
+          RegExp(r'\\frac\{([^{}]*)\}\{([^{}]*)\}'),
+          (match) => '(${match[1]})/(${match[2]})',
+        )
+        .replaceAllMapped(
+          RegExp(r'\\sqrt\{([^{}]*)\}'),
+          (match) => '√(${match[1]})',
+        )
         .replaceAllMapped(RegExp(r'\^\{([^{}]+)\}'), (m) => '^(${m[1]})')
-        .replaceAllMapped(RegExp(r'_\{([^{}]+)\}'), (m) => '_(${m[1]})')
-        .replaceAll(RegExp(r'\\[a-zA-Z]+'), '')
-        .replaceAll(RegExp(r'[{}]'), '')
-        .replaceAll('\\', '')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
-    return value;
+        .replaceAllMapped(RegExp(r'_\{([^{}]+)\}'), (m) => '_(${m[1]})');
+    // Unhandled TeX syntax can carry meaning. Keep the original formula.
+    if (RegExp(r'[\\{}&]').hasMatch(value)) return null;
+    final readable = value.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return readable.isEmpty ? null : readable;
   }
 
-  String _readableText(String source) {
-    return source.replaceAllMapped(_formulaPattern, (match) {
-      final tex =
-          match.group(1) ?? match.group(2) ?? match.group(3) ?? match.group(4)!;
-      return _mathText(tex);
-    });
+  String _readableText(String source) => source.replaceAllMapped(
+    _formulaPattern,
+    (match) => _mathText(_formulaSource(match)) ?? match[0]!,
+  );
+
+  Iterable<Map<String, dynamic>> _textExportOperations(Note note) sync* {
+    final delta = NoteDocument.delta(note);
+    var index = 0;
+    while (index < delta.length) {
+      if (delta[index]['insert'] is! String) {
+        yield delta[index++];
+        continue;
+      }
+
+      var run = index;
+      final buffer = StringBuffer();
+      final runEnds = <int>[];
+      while (index < delta.length && delta[index]['insert'] is String) {
+        buffer.write(delta[index++]['insert']);
+        runEnds.add(buffer.length);
+      }
+      final text = buffer.toString();
+      var offset = 0;
+      var runStart = 0;
+
+      List<Map<String, dynamic>> takeUntil(int end, {bool keep = true}) {
+        final fragments = <Map<String, dynamic>>[];
+        while (offset < end) {
+          final op = delta[run];
+          final value = op['insert'] as String;
+          final runEnd = runStart + value.length;
+          final stop = end < runEnd ? end : runEnd;
+          if (keep && stop > offset) {
+            fragments.add({
+              ...op,
+              'insert': value.substring(offset - runStart, stop - runStart),
+            });
+          }
+          offset = stop;
+          if (offset == runEnd) {
+            run++;
+            runStart = runEnd;
+          }
+        }
+        return fragments;
+      }
+
+      var boundary = 0;
+      for (final match in _formulaPattern.allMatches(text)) {
+        while (runEnds[boundary] <= match.start) {
+          boundary++;
+        }
+        final source = match[0]!;
+        // Leave ordinary same-run formulas in their original style span.
+        if (match.end <= runEnds[boundary] && !source.contains('\n')) continue;
+
+        yield* takeUntil(match.start);
+        // Consume the source runs without writing Markdown emphasis inside TeX.
+        takeUntil(match.end, keep: false);
+        yield {
+          'insert': _mathText(_formulaSource(match)) ?? source,
+          'verbatimFormula': true,
+        };
+      }
+      yield* takeUntil(text.length);
+    }
   }
 
   Future<void> _shareFiles(List<(String, Uint8List, String)> files) async {
@@ -212,9 +277,13 @@ class DocumentExport
       }
       out.writeln();
       var line = StringBuffer();
-      for (final op in NoteDocument.delta(note)) {
+      for (final op in _textExportOperations(note)) {
         final insert = op['insert'];
         if (insert is String) {
+          if (op['verbatimFormula'] == true) {
+            line.write(insert);
+            continue;
+          }
           final attributes = op['attributes'] is Map
               ? op['attributes'] as Map
               : const {};
@@ -282,15 +351,18 @@ class DocumentExport
     return indexes.map((index) => parts[index]).toList();
   }
 
-  Iterable<DocumentPart> _pdfParts(List<DocumentPart> parts) sync* {
+  Iterable<DocumentPart> _mergeFormulaParts(List<DocumentPart> parts) sync* {
+    bool canJoin(DocumentPart part) =>
+        part.attachmentId == null && !part.isTable;
+
     var index = 0;
     while (index < parts.length) {
-      if (parts[index].attachmentId != null) {
+      if (!canJoin(parts[index])) {
         yield parts[index++];
         continue;
       }
       var end = index;
-      while (end < parts.length && parts[end].attachmentId == null) {
+      while (end < parts.length && canJoin(parts[end])) {
         end++;
       }
       final text = parts
@@ -340,14 +412,24 @@ class DocumentExport
       if (cursor < match.start) {
         spans.add(pw.TextSpan(text: text.substring(cursor, match.start)));
       }
-      final tex = match[1] ?? match[2] ?? match[3] ?? match[4]!;
-      final image = await renderPdfFormula(
-        tex,
-        display: match[1] != null || match[2] != null,
+      final image = await renderExportFormula(
+        _formulaSource(match),
+        display: _isDisplayFormula(match),
         fontSize: style?.fontSize ?? pw.TextStyle.defaultStyle().fontSize!,
         maxWidth: maxWidth,
       );
-      spans.add(image ?? pw.TextSpan(text: match[0]));
+      spans.add(
+        image == null
+            ? pw.TextSpan(text: match[0])
+            : pw.WidgetSpan(
+                baseline: image.baseline,
+                child: pw.Image(
+                  pw.MemoryImage(image.bytes),
+                  width: image.width,
+                  height: image.height,
+                ),
+              ),
+      );
       cursor = match.end;
     }
     return pw.RichText(
@@ -400,7 +482,7 @@ class DocumentExport
     final contentWidth = PdfPageFormat.a4.width - 2 * margin;
     for (final note in notes) {
       final content = <pw.Widget>[];
-      for (final part in _pdfParts(_orderedParts(note, options))) {
+      for (final part in _mergeFormulaParts(_orderedParts(note, options))) {
         if (part.attachmentId != null) {
           final attachment = note.attachments
               .where((a) => a.id == part.attachmentId)
@@ -574,31 +656,112 @@ class DocumentExport
     final marginTwips = (marginPoints * twipsPerPoint).round();
     final widthEmu =
         ((PdfPageFormat.a4.width - 2 * marginPoints) * emusPerPoint).round();
+
+    String addPicture({
+      required Uint8List bytes,
+      required String extension,
+      required int imageWidth,
+      required int imageHeight,
+      String? description,
+    }) {
+      imageId++;
+      final altText = description == null
+          ? ''
+          : ' descr="${_xml(description).replaceAll('\n', '&#10;')}"';
+      zip.addFile(
+        ArchiveFile('word/media/image$imageId.$extension', bytes.length, bytes),
+      );
+      rels.write(
+        '<Relationship Id="rId$imageId" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image$imageId.$extension"/>',
+      );
+      return '<w:r><w:drawing><wp:inline><wp:extent cx="$imageWidth" cy="$imageHeight"/><wp:docPr id="$imageId" name="Imagen $imageId"$altText/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="$imageId" name="Imagen"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId$imageId"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="$imageWidth" cy="$imageHeight"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
+    }
+
+    Future<void> writeParagraph(
+      String text, {
+      String paragraphProperties = '',
+      String runProperties = '',
+      double fontSize = 11,
+    }) async {
+      body.write('<w:p>$paragraphProperties');
+      void writeRun(String value) {
+        if (value.isEmpty) return;
+        final contents = value
+            .split('\n')
+            .map((line) => '<w:t xml:space="preserve">${_xml(line)}</w:t>')
+            .join('<w:br/>');
+        body.write('<w:r>$runProperties$contents</w:r>');
+      }
+
+      var offset = 0;
+      for (final match in _formulaPattern.allMatches(text)) {
+        writeRun(text.substring(offset, match.start));
+        final formula = await renderExportFormula(
+          _formulaSource(match),
+          display: _isDisplayFormula(match),
+          fontSize: fontSize,
+          maxWidth: widthEmu / emusPerPoint,
+        );
+        if (formula == null) {
+          writeRun(match[0]!);
+        } else {
+          body.write(
+            addPicture(
+              bytes: formula.bytes,
+              extension: 'png',
+              imageWidth: (formula.width * emusPerPoint).round().clamp(
+                1,
+                widthEmu,
+              ),
+              imageHeight: (formula.height * emusPerPoint).round().clamp(
+                1,
+                maxImageHeightEmu,
+              ),
+              description: match[0],
+            ),
+          );
+        }
+        offset = match.end;
+      }
+      writeRun(text.substring(offset));
+      body.write('</w:p>');
+    }
+
     for (var noteIndex = 0; noteIndex < notes.length; noteIndex++) {
       final n = notes[noteIndex];
       final titleSize = (options.titleSize.clamp(16, 36) * 2).round();
-      body.write(
-        '<w:p><w:pPr><w:outlineLvl w:val="0"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="$titleSize"/></w:rPr><w:t>${_xml(_readableText(n.title))}</w:t></w:r></w:p>',
+      await writeParagraph(
+        n.title,
+        paragraphProperties: '<w:pPr><w:outlineLvl w:val="0"/></w:pPr>',
+        runProperties: '<w:rPr><w:b/><w:sz w:val="$titleSize"/></w:rPr>',
+        fontSize: titleSize / 2,
       );
       if (n.topic.isNotEmpty) {
-        body.write(
-          '<w:p><w:r><w:t>${_xml(_readableText(n.topic))}</w:t></w:r></w:p>',
-        );
+        await writeParagraph(n.topic);
       }
       if (options.includeDate) {
         body.write(
           '<w:p><w:r><w:rPr><w:sz w:val="18"/></w:rPr><w:t>${n.createdAt.toLocal().toIso8601String().substring(0, 10)}</w:t></w:r></w:p>',
         );
       }
-      for (final part in _orderedParts(n, options)) {
+      for (final part in _mergeFormulaParts(_orderedParts(n, options))) {
         if (part.attachmentId == null) {
-          final text = _readableText('${part.bullet ? '• ' : ''}${part.text}');
-          final headingSize =
-              ((options.titleSize - part.heading * 3).clamp(11, 32) * 2)
-                  .round();
-          body.write(
-            '<w:p>${part.heading > 0 ? '<w:pPr><w:outlineLvl w:val="${part.heading - 1}"/></w:pPr>' : ''}<w:r>${part.heading > 0 ? '<w:rPr><w:b/><w:sz w:val="$headingSize"/></w:rPr>' : ''}<w:t xml:space="preserve">${_xml(text)}</w:t></w:r></w:p>',
-          );
+          final text = '${part.bullet ? '• ' : ''}${part.text}';
+          if (part.heading > 0) {
+            final headingSize =
+                ((options.titleSize - part.heading * 3).clamp(11, 32) * 2)
+                    .round();
+            await writeParagraph(
+              text,
+              paragraphProperties:
+                  '<w:pPr><w:outlineLvl w:val="${part.heading - 1}"/></w:pPr>',
+              runProperties:
+                  '<w:rPr><w:b/><w:sz w:val="$headingSize"/></w:rPr>',
+              fontSize: headingSize / 2,
+            );
+          } else {
+            await writeParagraph(text);
+          }
           continue;
         }
         final a = n.attachments
@@ -611,7 +774,6 @@ class DocumentExport
           );
           continue;
         }
-        imageId++;
         final paragraphAlignment = switch (options.imageAlignments[a.id] ??
             part.imageAlignment) {
           'left' => 'left',
@@ -649,19 +811,16 @@ class DocumentExport
         }
         frame.image.dispose();
         codec.dispose();
-        zip.addFile(
-          ArchiveFile(
-            'word/media/image$imageId.$extension',
-            bytes.length,
-            bytes,
+        body.write('<w:p><w:pPr><w:jc w:val="$paragraphAlignment"/></w:pPr>');
+        body.write(
+          addPicture(
+            bytes: bytes,
+            extension: extension,
+            imageWidth: imageWidth,
+            imageHeight: imageHeight,
           ),
         );
-        rels.write(
-          '<Relationship Id="rId$imageId" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image$imageId.$extension"/>',
-        );
-        body.write(
-          '<w:p><w:pPr><w:jc w:val="$paragraphAlignment"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent cx="$imageWidth" cy="$imageHeight"/><wp:docPr id="$imageId" name="Imagen $imageId"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="$imageId" name="Imagen"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId$imageId"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="$imageWidth" cy="$imageHeight"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>',
-        );
+        body.write('</w:p>');
       }
       if (noteIndex < notes.length - 1) {
         body.write('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
