@@ -14,6 +14,7 @@ class DirectAi implements AiService, AiRunMetadata {
   final String apiKey;
   final String model;
   final AiProvider provider;
+  final String claudeWorkspaceId;
   final http.Client client;
   Completer<void>? _abort;
 
@@ -23,6 +24,7 @@ class DirectAi implements AiService, AiRunMetadata {
     required this.model,
     required this.provider,
     required this.client,
+    this.claudeWorkspaceId = '',
   });
 
   @override
@@ -63,6 +65,8 @@ class DirectAi implements AiService, AiRunMetadata {
             ..headers.addAll({
               'Content-Type': 'application/json',
               'Authorization': 'Bearer $apiKey',
+              if (provider == AiProvider.claude && claudeWorkspaceId.isNotEmpty)
+                'anthropic-workspace-id': claudeWorkspaceId,
             })
             ..body = jsonEncode({
               'model': model,

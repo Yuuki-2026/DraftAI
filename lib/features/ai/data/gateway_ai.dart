@@ -25,6 +25,10 @@ class GatewayAi implements AiService, AiConnection, AiRunMetadata {
     'El perfil cambió. Vuelve a abrir la conexión de IA.',
   );
 
+  static final _claudeWorkspaceIdPattern = RegExp(
+    r'^wrkspc_[A-Za-z0-9_-]{1,120}$',
+  );
+
   static String _key(String owner) => owner == guestProfileId
       ? 'guest_ai_config_v1'
       : 'account_ai_config_v1_$owner';
@@ -46,6 +50,8 @@ class GatewayAi implements AiService, AiConnection, AiRunMetadata {
 
   @override
   String get model => _active?.model ?? '';
+  @override
+  String get claudeWorkspaceId => _active?.claudeWorkspaceId ?? '';
 
   Future<void> _queueStorage(Future<void> Function() change) {
     final operation = _storage.then((_) => change());
@@ -101,11 +107,13 @@ class GatewayAi implements AiService, AiConnection, AiRunMetadata {
               throw const FormatException();
             }
             provider = selected ?? AiProvider.custom;
+            final workspace = json['claudeWorkspaceId'];
             final candidate = _buildRemote(
               provider,
               endpoint,
               apiKey.trim(),
               model,
+              claudeWorkspaceId: workspace is String ? workspace : '',
             );
             if (candidate.endpoint == _validateEndpoint(endpoint)) {
               remote = candidate;
@@ -139,8 +147,9 @@ class GatewayAi implements AiService, AiConnection, AiRunMetadata {
     AiProvider provider,
     String endpoint,
     String apiKey,
-    String model,
-  ) async {
+    String model, {
+    String claudeWorkspaceId = '',
+  }) async {
     final owner = profileId;
     if (owner == null) throw _changedProfile;
     if (_checking != null) {
@@ -156,7 +165,13 @@ class GatewayAi implements AiService, AiConnection, AiRunMetadata {
             previous?.endpoint == uri
         ? previous!.apiKey
         : apiKey.trim();
-    final candidate = _buildRemote(provider, url, key, name);
+    final candidate = _buildRemote(
+      provider,
+      url,
+      key,
+      name,
+      claudeWorkspaceId: claudeWorkspaceId,
+    );
     final session = _session;
     _checking = candidate;
     try {
@@ -171,6 +186,8 @@ class GatewayAi implements AiService, AiConnection, AiRunMetadata {
               'endpoint': candidate.endpoint.toString(),
               'apiKey': candidate.apiKey,
               'model': candidate.model,
+              if (candidate.claudeWorkspaceId.isNotEmpty)
+                'claudeWorkspaceId': candidate.claudeWorkspaceId,
             }),
           );
         } on AppFailure {
@@ -204,8 +221,9 @@ class GatewayAi implements AiService, AiConnection, AiRunMetadata {
     AiProvider provider,
     String endpoint,
     String apiKey,
-    String model,
-  ) {
+    String model, {
+    required String claudeWorkspaceId,
+  }) {
     final (url, name) = _providerSettings(provider, endpoint, model);
     final uri = _validateEndpoint(url);
     if (apiKey.isEmpty) {
@@ -217,12 +235,22 @@ class GatewayAi implements AiService, AiConnection, AiRunMetadata {
     if (name.isEmpty || name.length > 120 || name.contains(RegExp(r'\s'))) {
       throw const AppFailure('Introduce el identificador del modelo.');
     }
+    final workspace = provider == AiProvider.claude
+        ? claudeWorkspaceId.trim()
+        : '';
+    if (workspace.isNotEmpty &&
+        !_claudeWorkspaceIdPattern.hasMatch(workspace)) {
+      throw const AppFailure(
+        'Introduce un ID de espacio de trabajo válido de Claude.',
+      );
+    }
     return DirectAi(
       endpoint: uri,
       apiKey: apiKey,
       model: name,
       provider: provider,
       client: client,
+      claudeWorkspaceId: workspace,
     );
   }
 

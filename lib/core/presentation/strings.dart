@@ -403,6 +403,11 @@ const extraEnglish = <String, String>{
   'URL base HTTPS': 'HTTPS base URL',
   'Modelo': 'Model',
   'Clave API del proveedor': 'Provider API key',
+  'ID del espacio de trabajo (opcional)': 'Workspace ID (optional)',
+  'Solo si tu clave no está limitada a un espacio de trabajo.':
+      'Only needed if your key is not scoped to a workspace.',
+  'Introduce un ID de espacio de trabajo válido de Claude.':
+      'Enter a valid Claude workspace ID.',
   'Déjala vacía para conservar la clave guardada en este teléfono.':
       'Leave blank to keep the key saved on this phone.',
   'La clave se guarda de forma segura en este teléfono.':

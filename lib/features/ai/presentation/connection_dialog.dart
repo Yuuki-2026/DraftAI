@@ -31,6 +31,7 @@ class _ConnectionDialogState extends State<_ConnectionDialog> {
   late AiProvider provider;
   late final TextEditingController endpoint;
   late final TextEditingController model;
+  late final TextEditingController claudeWorkspaceId;
   final apiKey = TextEditingController();
   bool busy = false;
   String? error;
@@ -43,6 +44,9 @@ class _ConnectionDialogState extends State<_ConnectionDialog> {
     provider = connection.configured ? savedProvider : AiProvider.openAi;
     endpoint = TextEditingController(text: connection.endpoint);
     model = TextEditingController(text: connection.model);
+    claudeWorkspaceId = TextEditingController(
+      text: connection.claudeWorkspaceId,
+    );
   }
 
   @override
@@ -50,6 +54,7 @@ class _ConnectionDialogState extends State<_ConnectionDialog> {
     endpoint.dispose();
     model.dispose();
     apiKey.dispose();
+    claudeWorkspaceId.dispose();
     super.dispose();
   }
 
@@ -135,6 +140,24 @@ class _ConnectionDialogState extends State<_ConnectionDialog> {
                 helperMaxLines: 2,
               ),
             ),
+            if (provider == AiProvider.claude) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: claudeWorkspaceId,
+                enabled: !busy,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: InputDecoration(
+                  labelText: tr(dialog, 'ID del espacio de trabajo (opcional)'),
+                  hintText: 'wrkspc_…',
+                  helperText: tr(
+                    dialog,
+                    'Solo si tu clave no está limitada a un espacio de trabajo.',
+                  ),
+                  helperMaxLines: 3,
+                ),
+              ),
+            ],
             const SizedBox(height: 10),
             Text(
               tr(
@@ -189,6 +212,7 @@ class _ConnectionDialogState extends State<_ConnectionDialog> {
                       endpoint.text,
                       apiKey.text,
                       model.text,
+                      claudeWorkspaceId: claudeWorkspaceId.text,
                     );
                     if (dialog.mounted) Navigator.pop(dialog, true);
                   } catch (e) {

@@ -184,14 +184,16 @@ abstract interface class AiConnection {
   AiProvider get provider;
   String get endpoint;
   String get model;
+  String get claudeWorkspaceId;
   Future<void> loadProfile();
   Future<void> endProfileSession();
   Future<void> connect(
     AiProvider provider,
     String endpoint,
     String apiKey,
-    String model,
-  );
+    String model, {
+    String claudeWorkspaceId = '',
+  });
   Future<void> disconnect();
 }
 
