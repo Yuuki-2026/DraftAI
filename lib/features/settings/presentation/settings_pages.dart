@@ -540,23 +540,35 @@ class _ProfilePhotoCropDialog extends StatefulWidget {
 }
 
 class _ProfilePhotoCropDialogState extends State<_ProfilePhotoCropDialog> {
+  // Keep the selected area stable when the dialog changes size.
+  static const _viewportSide = 256.0;
   final cropKey = GlobalKey();
   final transform = TransformationController();
-  late final Future<Size> sourceSize = _readImageSize();
-  bool saving = false, imageReady = false;
+  late final Future<ui.Image?> sourcePhoto = _decodePhoto();
+  ui.Image? _photo;
+  bool saving = false;
 
-  Future<Size> _readImageSize() async {
+  Size _coverSize(ui.Image image) {
+    final size = Size(image.width.toDouble(), image.height.toDouble());
+    return size * (_viewportSide / size.shortestSide);
+  }
+
+  Future<ui.Image?> _decodePhoto() async {
     final codec = await ui.instantiateImageCodec(widget.bytes);
     try {
-      final frame = await codec.getNextFrame();
-      try {
-        return Size(
-          frame.image.width.toDouble(),
-          frame.image.height.toDouble(),
-        );
-      } finally {
-        frame.image.dispose();
+      final image = (await codec.getNextFrame()).image;
+      if (!mounted) {
+        image.dispose();
+        return null;
       }
+      _photo = image;
+      final size = _coverSize(image);
+      transform.value = Matrix4.translationValues(
+        (_viewportSide - size.width) / 2,
+        (_viewportSide - size.height) / 2,
+        0,
+      );
+      return image;
     } finally {
       codec.dispose();
     }
@@ -565,32 +577,84 @@ class _ProfilePhotoCropDialogState extends State<_ProfilePhotoCropDialog> {
   @override
   void dispose() {
     transform.dispose();
+    _photo?.dispose();
     super.dispose();
   }
 
-  Future<void> save() async {
+  Future<void> _save(ui.Image source) async {
     if (saving) return;
     setState(() => saving = true);
     try {
       await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
       final boundary =
           cropKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
       if (boundary == null) throw StateError('No crop render boundary');
-      final original = await sourceSize;
-      final side = math.min(original.width, original.height);
-      final cropDimension = math.min(boundary.size.width, boundary.size.height);
-      final pixelRatio = (side / cropDimension).clamp(1.0, 8.0).toDouble();
-      final image = await boundary.toImage(pixelRatio: pixelRatio);
-      final data = await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
-      if (data == null) throw StateError('No crop image bytes');
-      if (mounted) Navigator.pop(context, data.buffer.asUint8List());
+      final pixelRatio = (math.min(source.width, source.height) / _viewportSide)
+          .clamp(1.0, 8.0)
+          .toDouble();
+      final cropped = await boundary.toImage(pixelRatio: pixelRatio);
+      try {
+        final data = await cropped.toByteData(format: ui.ImageByteFormat.png);
+        if (data == null) throw StateError('No crop image bytes');
+        if (mounted) {
+          Navigator.pop(
+            context,
+            data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+          );
+        }
+      } finally {
+        cropped.dispose();
+      }
     } catch (_) {
       if (mounted) {
         setState(() => saving = false);
         message(context, tr(context, 'No se pudo guardar el recorte.'));
       }
     }
+  }
+
+  Widget _preview(BuildContext context, ui.Image image) {
+    final size = _coverSize(image);
+    return FittedBox(
+      child: SizedBox.square(
+        dimension: _viewportSide,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            RepaintBoundary(
+              key: cropKey,
+              child: ClipOval(
+                child: InteractiveViewer(
+                  transformationController: transform,
+                  constrained: false,
+                  minScale: 1,
+                  maxScale: 4,
+                  child: RawImage(
+                    image: image,
+                    width: size.width,
+                    height: size.height,
+                    fit: BoxFit.fill,
+                    filterQuality: FilterQuality.medium,
+                  ),
+                ),
+              ),
+            ),
+            IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.primary
+                        .withValues(alpha: .75),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -600,139 +664,71 @@ class _ProfilePhotoCropDialogState extends State<_ProfilePhotoCropDialog> {
         .min(screen.width - 128, screen.height - 260)
         .clamp(96.0, 320.0)
         .toDouble();
-    return AlertDialog(
-      title: Text(tr(context, 'Ajustar foto de perfil')),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            tr(
-              context,
-              'Arrastra la imagen o usa dos dedos para ajustar el encuadre.',
-            ),
-            style: Theme.of(context).textTheme.bodySmall,
+    return FutureBuilder<ui.Image?>(
+      future: sourcePhoto,
+      builder: (context, snapshot) {
+        final image = snapshot.data;
+        return AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 16,
           ),
-          const SizedBox(height: 16),
-          FutureBuilder<Size>(
-            future: sourceSize,
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return Text(tr(context, 'No se pudo abrir la imagen.'));
-              }
-              if (!snapshot.hasData) {
-                return SizedBox.square(
-                  dimension: cropDimension,
-                  child: const Center(child: CircularProgressIndicator()),
-                );
-              }
-              final source = snapshot.data!;
-              return LayoutBuilder(
-                builder: (context, constraints) {
-                  final maxWidth = constraints.maxWidth.isFinite
-                      ? constraints.maxWidth
-                      : cropDimension;
-                  final maxHeight = constraints.maxHeight.isFinite
-                      ? constraints.maxHeight
-                      : cropDimension;
-                  final side = math
-                      .min(cropDimension, math.min(maxWidth, maxHeight))
-                      .clamp(1.0, cropDimension)
-                      .toDouble();
-                  final aspect = source.width / source.height;
-                  final imageWidth = aspect >= 1 ? side * aspect : side;
-                  final imageHeight = aspect >= 1 ? side : side / aspect;
-                  return Center(
-                    child: RepaintBoundary(
-                      key: cropKey,
-                      child: SizedBox(
-                        width: side,
-                        height: side,
-                        child: ClipOval(
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              ColoredBox(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .surfaceContainerHighest,
-                                child: InteractiveViewer(
-                                  transformationController: transform,
-                                  constrained: false,
-                                  alignment: Alignment.center,
-                                  minScale: 1,
-                                  maxScale: 4,
-                                  boundaryMargin: const EdgeInsets.all(80),
-                                  child: Image.memory(
-                                    widget.bytes,
-                                    width: imageWidth,
-                                    height: imageHeight,
-                                    fit: BoxFit.fill,
-                                    gaplessPlayback: true,
-                                    frameBuilder:
-                                        (context, child, frame, sync) {
-                                          if (sync || frame != null) {
-                                            if (!imageReady) {
-                                              WidgetsBinding.instance
-                                                  .addPostFrameCallback((_) {
-                                                    if (mounted) {
-                                                      setState(
-                                                        () => imageReady = true,
-                                                      );
-                                                    }
-                                                  });
-                                            }
-                                            return child;
-                                          }
-                                          return const Center(
-                                            child: CircularProgressIndicator(),
-                                          );
-                                        },
-                                  ),
-                                ),
-                              ),
-                              IgnorePointer(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .primary
-                                          .withValues(alpha: .75),
-                                      width: 1,
-                                    ),
-                                  ),
-                                  child: const SizedBox.expand(),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+          titleTextStyle: Theme.of(context).textTheme.titleLarge,
+          contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          title: Text(tr(context, 'Ajustar foto de perfil')),
+          content: SizedBox(
+            width: cropDimension,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Text(
+                      tr(
+                        context,
+                        'Arrastra la imagen o usa dos dedos para ajustar el encuadre.',
                       ),
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
-                  );
-                },
-              );
-            },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Flexible(
+                  flex: 4,
+                  child: SizedBox.square(
+                    dimension: cropDimension,
+                    child: image != null
+                        ? _preview(context, image)
+                        : Center(
+                            child: snapshot.hasError
+                                ? Text(
+                                    tr(context, 'No se pudo abrir la imagen.'),
+                                  )
+                                : const CircularProgressIndicator(),
+                          ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: saving ? null : () => Navigator.pop(context),
-          child: Text(tr(context, 'Cancelar')),
-        ),
-        FilledButton.icon(
-          onPressed: saving || !imageReady ? null : save,
-          icon: saving
-              ? const SizedBox.square(
-                  dimension: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.check),
-          label: Text(tr(context, 'Usar foto')),
-        ),
-      ],
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(context),
+              child: Text(tr(context, 'Cancelar')),
+            ),
+            FilledButton.icon(
+              onPressed: saving || image == null ? null : () => _save(image),
+              icon: saving
+                  ? const SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.check),
+              label: Text(tr(context, 'Usar foto')),
+            ),
+          ],
+        );
+      },
     );
   }
 }
