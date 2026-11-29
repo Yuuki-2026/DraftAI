@@ -123,6 +123,66 @@ void main() {
       await tester.pump();
     },
   );
+  for (final keyboardVisible in [false, true]) {
+    testWidgets(
+      'undo and redo respect keyboard state (visible: $keyboardVisible)',
+      (tester) async {
+        final repo = await openEditor(tester);
+        final widget = tester.widget<q.QuillEditor>(find.byType(q.QuillEditor));
+        widget.focusNode.requestFocus();
+        await tester.pumpAndSettle();
+        tester.testTextInput.updateEditingValue(
+          const TextEditingValue(
+            text: 'Base editado\n',
+            selection: TextSelection.collapsed(offset: 12),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(widget.controller.document.toPlainText(), 'Base editado\n');
+
+        if (!keyboardVisible) {
+          widget.focusNode.unfocus();
+          tester.testTextInput.hide();
+          await tester.pumpAndSettle();
+        }
+        expect(tester.testTextInput.isVisible, keyboardVisible);
+        tester.testTextInput.log.clear();
+        for (final (action, expected) in [
+          ('Deshacer', 'Base\n'),
+          ('Rehacer', 'Base editado\n'),
+        ]) {
+          await tester.tap(find.byTooltip(action));
+          await tester.pumpAndSettle();
+          expect(widget.controller.document.toPlainText(), expected);
+          expect(widget.focusNode.hasFocus, keyboardVisible);
+          expect(tester.testTextInput.isVisible, keyboardVisible);
+        }
+        expect(
+          tester.testTextInput.log.map((call) => call.method),
+          isNot(anyOf(contains('TextInput.hide'), contains('TextInput.show'))),
+        );
+
+        widget.focusNode.requestFocus();
+        await tester.pumpAndSettle();
+        tester.testTextInput.updateEditingValue(
+          const TextEditingValue(
+            text: 'Base editado otra vez\n',
+            selection: TextSelection.collapsed(offset: 21),
+          ),
+        );
+        // Quill can defer its caret update when it requests the keyboard.
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
+        expect(
+          widget.controller.document.toPlainText(),
+          'Base editado otra vez\n',
+        );
+        expect(repo.notes['n']!.plainText, 'Base');
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump();
+      },
+    );
+  }
   testWidgets('save is explicit; back exits reading before leaving the note', (
     tester,
   ) async {

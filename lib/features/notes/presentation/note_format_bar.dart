@@ -21,6 +21,17 @@ class NoteFormatBar extends StatelessWidget {
     required this.onDismissKeyboard,
     required this.onPersistentColorChanged,
   });
+
+  void _applyHistoryChange(VoidCallback change) {
+    final previous = controller.skipRequestKeyboard;
+    controller.skipRequestKeyboard = true;
+    try {
+      change();
+    } finally {
+      controller.skipRequestKeyboard = previous;
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -115,14 +126,16 @@ class NoteFormatBar extends StatelessWidget {
                 onInsertTable,
                 prominent: true,
               ),
-              button('Deshacer', const Icon(Icons.undo, size: 20), () {
-                onDismissKeyboard();
-                controller.undo();
-              }),
-              button('Rehacer', const Icon(Icons.redo, size: 20), () {
-                onDismissKeyboard();
-                controller.redo();
-              }),
+              button(
+                'Deshacer',
+                const Icon(Icons.undo, size: 20),
+                () => _applyHistoryChange(controller.undo),
+              ),
+              button(
+                'Rehacer',
+                const Icon(Icons.redo, size: 20),
+                () => _applyHistoryChange(controller.redo),
+              ),
             ],
           ),
           SizedBox(
