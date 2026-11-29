@@ -56,7 +56,13 @@ void main() {
           zip.findFile('word/document.xml')!.content as List<int>,
         );
         expect(xml, contains('Cálculo &amp; física &lt;tema&gt;'));
-        expect(xml, contains('cy="4643438"'));
+        expect(
+          xml,
+          contains(
+            '<w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"',
+          ),
+        );
+        _expectWordImageProportions(xml, 512 / 520);
         expect(zip.findFile('word/media/image1.png'), isNotNull);
         final webp = await media.store(
           PickedFile(
@@ -67,17 +73,24 @@ void main() {
             ),
           ),
         );
-        final withWebp = await exporter.buildWord([
-          note.copyWith(attachments: [webp]),
-        ]);
+        final withWebp = await exporter.buildWord(
+          [
+            note.copyWith(attachments: [webp]),
+          ],
+          options: const ExportOptions(pageMargin: 48, showPageNumbers: false),
+        );
         final convertedZip = ZipDecoder().decodeBytes(withWebp);
         expect(convertedZip.findFile('word/media/image1.png'), isNotNull);
-        expect(
-          utf8.decode(
-            convertedZip.findFile('word/document.xml')!.content as List<int>,
-          ),
-          contains('cy="2286000"'),
+        final webpXml = utf8.decode(
+          convertedZip.findFile('word/document.xml')!.content as List<int>,
         );
+        expect(
+          webpXml,
+          contains(
+            '<w:pgMar w:top="960" w:right="960" w:bottom="960" w:left="960"',
+          ),
+        );
+        _expectWordImageProportions(webpXml, 16 / 8);
         final pdf = await exporter.buildPdf([note]);
         expect(ascii.decode(pdf.take(5).toList()), '%PDF-');
         final out = Directory('artifacts/test_exports');
@@ -92,4 +105,15 @@ void main() {
       }
     },
   );
+}
+
+void _expectWordImageProportions(String xml, double originalAspectRatio) {
+  const emusPerPoint = 12700;
+  const maxImageHeight = 468 * emusPerPoint;
+  final extent = RegExp(r'<wp:extent cx="(\d+)" cy="(\d+)"/>').firstMatch(xml);
+  expect(extent, isNotNull);
+  final width = int.parse(extent!.group(1)!);
+  final height = int.parse(extent.group(2)!);
+  expect(height, inInclusiveRange(1, maxImageHeight));
+  expect(width / height, closeTo(originalAspectRatio, 0.000001));
 }

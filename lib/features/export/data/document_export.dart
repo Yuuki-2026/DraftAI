@@ -567,10 +567,13 @@ class DocumentExport
     final body = StringBuffer();
     final rels = StringBuffer();
     var imageId = 0;
+    const emusPerPoint = 12700;
+    const twipsPerPoint = 20;
+    const maxImageHeightEmu = 468 * emusPerPoint;
+    final marginPoints = options.pageMargin.clamp(18, 80);
+    final marginTwips = (marginPoints * twipsPerPoint).round();
     final widthEmu =
-        ((PdfPageFormat.a4.width - 2 * options.pageMargin.clamp(18, 80)) *
-                12700)
-            .round();
+        ((PdfPageFormat.a4.width - 2 * marginPoints) * emusPerPoint).round();
     for (var noteIndex = 0; noteIndex < notes.length; noteIndex++) {
       final n = notes[noteIndex];
       final titleSize = (options.titleSize.clamp(16, 36) * 2).round();
@@ -629,11 +632,11 @@ class DocumentExport
                 .clamp(1, widthEmu);
         var imageHeight = (imageWidth * frame.image.height / frame.image.width)
             .round();
-        const maxImageHeight = 5943600;
-        if (imageHeight > maxImageHeight) {
-          imageWidth = (maxImageHeight * frame.image.width / frame.image.height)
-              .round();
-          imageHeight = maxImageHeight;
+        if (imageHeight > maxImageHeightEmu) {
+          imageWidth =
+              (maxImageHeightEmu * frame.image.width / frame.image.height)
+                  .round();
+          imageHeight = maxImageHeightEmu;
         }
         if (a.mime != 'image/png' && a.mime != 'image/jpeg') {
           final converted = await frame.image.toByteData(
@@ -689,11 +692,10 @@ class DocumentExport
         'word/_rels/document.xml.rels',
         '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">$rels</Relationships>',
       );
-      final marginEmu = (options.pageMargin.clamp(18, 80) * 12700).round();
       _add(
         zip,
         'word/document.xml',
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>$body<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter1"/><w:pgMar w:top="$marginEmu" w:right="$marginEmu" w:bottom="$marginEmu" w:left="$marginEmu"/></w:sectPr></w:body></w:document>',
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>$body<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter1"/><w:pgMar w:top="$marginTwips" w:right="$marginTwips" w:bottom="$marginTwips" w:left="$marginTwips"/></w:sectPr></w:body></w:document>',
       );
       _add(
         zip,
@@ -717,11 +719,10 @@ class DocumentExport
       'word/_rels/document.xml.rels',
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">$rels</Relationships>',
     );
-    final marginEmu = (options.pageMargin.clamp(18, 80) * 12700).round();
     _add(
       zip,
       'word/document.xml',
-      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>$body<w:sectPr><w:pgMar w:top="$marginEmu" w:right="$marginEmu" w:bottom="$marginEmu" w:left="$marginEmu"/></w:sectPr></w:body></w:document>',
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>$body<w:sectPr><w:pgMar w:top="$marginTwips" w:right="$marginTwips" w:bottom="$marginTwips" w:left="$marginTwips"/></w:sectPr></w:body></w:document>',
     );
     return Uint8List.fromList(ZipEncoder().encode(zip));
   }
