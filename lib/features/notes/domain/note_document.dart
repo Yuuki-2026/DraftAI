@@ -55,6 +55,33 @@ abstract final class NoteDocument {
         : 'center',
   });
 
+  /// Rewrites local attachment ids without altering surrounding formatting.
+  static String remapMedia(String document, Map<String, String> identifiers) {
+    if (document.isEmpty) return document;
+    final operations = jsonDecode(document);
+    if (operations is! List) {
+      throw const FormatException('Documento no válido.');
+    }
+    for (final operation in operations) {
+      if (operation is! Map) {
+        throw const FormatException('Operación no válida.');
+      }
+      final insert = operation['insert'];
+      if (insert is! Map || !insert.containsKey(mediaKey)) continue;
+      final data = insert[mediaKey];
+      final replacement = identifiers[mediaId(data)];
+      if (replacement == null) {
+        throw const FormatException('Falta un archivo adjunto.');
+      }
+      insert[mediaKey] = mediaData(
+        replacement,
+        width: mediaWidth(data),
+        alignment: mediaAlignment(data),
+      );
+    }
+    return jsonEncode(operations);
+  }
+
   static List<List<String>> tableRows(dynamic data) {
     try {
       final decoded = jsonDecode(data as String);

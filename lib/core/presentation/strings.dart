@@ -536,6 +536,22 @@ const extraEnglish = <String, String>{
   "Exportación y eliminación": "Export and deletion",
   "Exportar PDF, Word, texto": "Export PDF, Word, text",
   "Exportar como": "Export as",
+  'Carpetas': 'Folders',
+  'Adjuntos': 'Attachments',
+  'Importar copia local': 'Import local backup',
+  'Importando copia…': 'Importing backup…',
+  'Se añadirán a este perfil y se conservarán tus apuntes actuales.': 'The backup will be added to this profile. Your existing notes will be kept.',
+  'Copia local importada.': 'Local backup imported.',
+  'La copia supera el límite de tamaño para importar.':
+      'The backup exceeds the import size limit.',
+  'La copia local está dañada o no es compatible con DraftAI.':
+      'The local backup is damaged or incompatible with DraftAI.',
+  'La copia local está vacía.': 'The local backup is empty.',
+  'No se pudo abrir el archivo ZIP.': 'Could not open the ZIP file.',
+  'El ZIP debe pesar como máximo 64 MB.': 'The ZIP file must be at most 64 MB.',
+  'Cambió el perfil. Selecciona la copia de nuevo.':
+      'The active profile changed. Select the backup again.',
+  'No se pudo importar la copia local.': 'Could not import the local backup.',
   "Exportar copia local": "Export backup",
   "Gratis": "Free",
   "Guías, privacidad y licencias": "Guides, privacy and licenses",

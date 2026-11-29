@@ -29,6 +29,15 @@ abstract interface class ExportService {
   Future<void> backup(Library library);
 }
 
+abstract interface class BackupImportService {
+  Future<PreparedBackup?> pickBackup();
+}
+
+abstract interface class PreparedBackup {
+  ({int folders, int notes, int attachments}) get counts;
+  Future<void> restore();
+}
+
 abstract interface class ConfigurableExportService implements ExportService {
   Future<void> exportConfigured({
     required List<Note> notes,

@@ -43,6 +43,7 @@ Future<void> main() async {
           notesPort.overrideWithValue(sl<NotesRepository>()),
           mediaPort.overrideWithValue(sl<MediaRepository>()),
           exportPort.overrideWithValue(sl<ExportService>()),
+          backupImportPort.overrideWithValue(sl<BackupImportService>()),
           aiPort.overrideWithValue(sl<AiService>()),
           speechPort.overrideWithValue(sl<SpeechService>()),
           identityPort.overrideWithValue(sl<IdentityService>()),

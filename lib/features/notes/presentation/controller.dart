@@ -15,6 +15,9 @@ final mediaPort = Provider<MediaRepository>(
   (ref) => throw UnimplementedError(),
 );
 final exportPort = Provider<ExportService>((ref) => throw UnimplementedError());
+final backupImportPort = Provider<BackupImportService>(
+  (ref) => throw UnimplementedError(),
+);
 final aiPort = Provider<AiService>((ref) => throw UnimplementedError());
 final identityPort = Provider<IdentityService>(
   (ref) => throw UnimplementedError(),

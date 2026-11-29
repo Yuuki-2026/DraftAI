@@ -322,38 +322,11 @@ class ProfileVaultManager implements ProfileVaultService {
   }
 
   String _remapDocument(String document, Map<String, Attachment> mapping) {
-    if (document.isEmpty) return document;
     try {
-      final decoded = jsonDecode(document);
-      if (decoded is! List) {
-        throw const FormatException('Documento no válido.');
-      }
-      final operations = decoded.map((value) {
-        if (value is! Map) throw const FormatException('Operación no válida.');
-        final operation = Map<String, dynamic>.from(value);
-        final insert = operation['insert'];
-        if (insert is Map && insert.containsKey(NoteDocument.mediaKey)) {
-          final originalId = NoteDocument.mediaId(
-            insert[NoteDocument.mediaKey],
-          );
-          final replacement = originalId == null ? null : mapping[originalId];
-          if (replacement == null) {
-            throw const FormatException('Falta un archivo adjunto.');
-          }
-          operation['insert'] = {
-            ...Map<String, dynamic>.from(insert),
-            NoteDocument.mediaKey: NoteDocument.mediaData(
-              replacement.id,
-              width: NoteDocument.mediaWidth(insert[NoteDocument.mediaKey]),
-              alignment: NoteDocument.mediaAlignment(
-                insert[NoteDocument.mediaKey],
-              ),
-            ),
-          };
-        }
-        return operation;
-      }).toList();
-      return jsonEncode(operations);
+      return NoteDocument.remapMedia(
+        document,
+        mapping.map((id, attachment) => MapEntry(id, attachment.id)),
+      );
     } on FormatException {
       throw const AppFailure(
         'El contenido de un apunte no se pudo trasladar. Tus datos de Invitado siguen intactos.',

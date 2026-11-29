@@ -888,6 +888,14 @@ class DocumentExport
 
   @override
   Future<void> backup(Library library) async {
+    await _share(
+      'DraftAI-copia.zip',
+      await buildBackup(library),
+      'application/zip',
+    );
+  }
+
+  Future<Uint8List> buildBackup(Library library) async {
     final zip = Archive();
     _add(
       zip,
@@ -911,10 +919,6 @@ class DocumentExport
         zip.addFile(ArchiveFile('attachments/${a.id}', b.length, b));
       }
     }
-    await _share(
-      'DraftAI-copia.zip',
-      ZipEncoder().encode(zip),
-      'application/zip',
-    );
+    return Uint8List.fromList(ZipEncoder().encode(zip));
   }
 }

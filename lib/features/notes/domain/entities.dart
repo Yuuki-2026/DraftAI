@@ -55,6 +55,7 @@ class Note {
   });
 
   Note copyWith({
+    String? id,
     String? folderId,
     String? title,
     String? topic,
@@ -72,7 +73,7 @@ class Note {
     bool restore = false,
     List<Attachment>? attachments,
   }) => Note(
-    id: id,
+    id: id ?? this.id,
     folderId: folderId ?? this.folderId,
     title: title ?? this.title,
     topic: topic ?? this.topic,

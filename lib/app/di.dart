@@ -13,6 +13,7 @@ import '../features/ai/data/gateway_ai.dart';
 import '../features/auth/data/google_identity.dart';
 import '../features/auth/data/profile_vaults.dart';
 import '../features/export/data/document_export.dart';
+import '../features/export/data/local_backup_import.dart';
 
 final sl = GetIt.instance;
 String newId() =>
@@ -54,6 +55,7 @@ Future<void> configureApp() async {
   sl.registerSingleton(NoteActions(notes, DateTime.now, newId));
 
   sl.registerSingleton<ExportService>(DocumentExport(media, cache));
+  sl.registerSingleton<BackupImportService>(LocalBackupImport(profiles));
   sl.registerSingleton<ExampleService>(ExampleLibrary(notes, media, newId));
   sl.registerSingleton<SpeechService>(DeviceSpeech());
   sl.registerSingleton<IdentityService>(identity);

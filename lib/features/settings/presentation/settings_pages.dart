@@ -1075,7 +1075,9 @@ class StoragePage extends ConsumerStatefulWidget {
 
 class _StoragePageState extends ConsumerState<StoragePage> {
   int? bytes;
-  bool busy = false;
+  bool _exporting = false;
+  bool _importing = false;
+  bool get busy => _exporting || _importing;
   @override
   void initState() {
     super.initState();
@@ -1085,6 +1087,36 @@ class _StoragePageState extends ConsumerState<StoragePage> {
   Future<void> _refresh() async {
     final n = await ref.read(mediaPort).storageBytes();
     if (mounted) setState(() => bytes = n);
+  }
+
+  Future<void> _importBackup() async {
+    setState(() => _importing = true);
+    try {
+      final backup = await ref.read(backupImportPort).pickBackup();
+      if (backup == null || !mounted) return;
+      final counts = backup.counts;
+      final overview = [
+        '${tr(context, 'Apuntes')} ${counts.notes}',
+        '${tr(context, 'Carpetas')} ${counts.folders}',
+        '${tr(context, 'Adjuntos')} ${counts.attachments}',
+      ].join(' · ');
+      final detail = tr(
+        context,
+        'Se añadirán a este perfil y se conservarán tus apuntes actuales.',
+      );
+      final confirmed = await confirm(
+        context,
+        'Importar copia local',
+        '$overview\n\n$detail',
+      );
+      if (!confirmed || !mounted) return;
+      await backup.restore();
+      if (!mounted) return;
+      message(context, 'Copia local importada.');
+      await _refresh();
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
   }
 
   @override
@@ -1149,18 +1181,31 @@ class _StoragePageState extends ConsumerState<StoragePage> {
                         )) {
                           return;
                         }
-                        setState(() => busy = true);
+                        setState(() => _exporting = true);
                         try {
                           await ref.read(exportPort).backup(lib);
                         } finally {
-                          if (mounted) setState(() => busy = false);
+                          if (mounted) setState(() => _exporting = false);
                         }
                       }),
                 icon: const Icon(Icons.archive_outlined, size: 18),
                 label: Text(
                   tr(
                     context,
-                    busy ? 'Preparando copia…' : 'Exportar copia local',
+                    _exporting ? 'Preparando copia…' : 'Exportar copia local',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: busy
+                    ? null
+                    : () => runAction(context, _importBackup),
+                icon: const Icon(Icons.unarchive_outlined, size: 18),
+                label: Text(
+                  tr(
+                    context,
+                    _importing ? 'Importando copia…' : 'Importar copia local',
                   ),
                 ),
               ),
