@@ -10,6 +10,9 @@ final noteMathPattern = RegExp(
   r'\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<!\\)\$([^\n$]+?)(?<!\\)\$',
 );
 
+const _maxTexLength = 1500;
+final _lineBreak = RegExp('\n');
+
 /// TeX display never changes the editor's offsets or original source.
 class NoteMathText extends StatelessWidget {
   final String text;
@@ -64,7 +67,7 @@ class NoteMathText extends StatelessWidget {
       result.addAll(takeUntil(match.start));
       final source = takeUntil(match.end);
       final tex = match[1] ?? match[2] ?? match[3] ?? match[4]!;
-      if (tex.length > 1500) {
+      if (tex.length > _maxTexLength) {
         result.addAll(source);
         continue;
       }
@@ -139,25 +142,76 @@ class NoteReader extends StatelessWidget {
   final Note note;
   final bool wideSpacing;
   const NoteReader({super.key, required this.note, this.wideSpacing = false});
+
+  static Set<int> _formulaLineBreaks(List<Map<String, dynamic>> delta) {
+    final breaks = <int>{};
+    final text = StringBuffer();
+    var offset = 0;
+
+    void scanText() {
+      for (final match in noteMathPattern.allMatches(text.toString())) {
+        final tex = match[1] ?? match[2] ?? match[3] ?? match[4]!;
+        if (tex.length > _maxTexLength ||
+            match[2]?.contains(r'\[') == true ||
+            match[3]?.contains(r'\(') == true) {
+          continue;
+        }
+        for (final newline in _lineBreak.allMatches(match[0]!)) {
+          breaks.add(offset + match.start + newline.start);
+        }
+      }
+      offset += text.length;
+      text.clear();
+    }
+
+    // Each embedded element ends the current stretch of searchable text.
+    for (final op in delta) {
+      final value = op['insert'];
+      if (value is String) {
+        text.write(value);
+      } else {
+        scanText();
+      }
+    }
+    scanText();
+    return breaks;
+  }
+
   List<_ReadLine> _lines() {
+    final delta = NoteDocument.delta(note);
+    final formulaBreaks = _formulaLineBreaks(delta);
     final lines = <_ReadLine>[], runs = <Map<String, dynamic>>[];
-    for (final op in NoteDocument.delta(note)) {
-      if (op['insert'] is! String) {
+    var offset = 0;
+    Map? firstLineAttributes;
+    for (final op in delta) {
+      final value = op['insert'];
+      if (value is! String) {
         runs.add(op);
         continue;
       }
-      final pieces = (op['insert'] as String).split('\n');
-      for (var i = 0; i < pieces.length; i++) {
-        if (pieces[i].isNotEmpty) runs.add({...op, 'insert': pieces[i]});
-        if (i < pieces.length - 1) {
-          lines.add(
-            _ReadLine(List.of(runs), op['attributes'] as Map? ?? const {}),
-          );
-          runs.clear();
+      final attributes = op['attributes'] as Map? ?? const {};
+      var start = 0;
+      for (final newline in _lineBreak.allMatches(value)) {
+        if (formulaBreaks.contains(offset + newline.start)) {
+          firstLineAttributes ??= attributes;
+          continue;
         }
+        if (start < newline.start) {
+          runs.add({...op, 'insert': value.substring(start, newline.start)});
+        }
+        lines.add(_ReadLine(List.of(runs), firstLineAttributes ?? attributes));
+        runs.clear();
+        firstLineAttributes = null;
+        start = newline.end;
       }
+      if (start < value.length) {
+        runs.add({...op, 'insert': value.substring(start)});
+      }
+      offset += value.length;
     }
-    if (runs.isNotEmpty) lines.add(_ReadLine(runs, const {}));
+    if (runs.isNotEmpty) {
+      lines.add(_ReadLine(runs, firstLineAttributes ?? const {}));
+    }
     return lines;
   }
 
@@ -166,8 +220,7 @@ class NoteReader extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme, lines = _lines();
     final blocks = <Widget>[];
     var ordered = 0;
-    for (var i = 0; i < lines.length; i++) {
-      final line = lines[i];
+    for (final line in lines) {
       final textAlign = switch (line.attributes['align']) {
         'left' => TextAlign.left,
         'center' => TextAlign.center,
@@ -175,34 +228,11 @@ class NoteReader extends StatelessWidget {
         'justify' => TextAlign.justify,
         _ => TextAlign.start,
       };
-      var text = line.text;
+      final text = line.text;
       final trim = text.trim();
-      final delimiter = trim.startsWith(r'$$')
-          ? r'$$'
-          : trim.startsWith(r'\[')
-          ? r'\]'
-          : null;
-      if (delimiter != null &&
-          (trim == r'$$' ||
-              trim == r'\[' ||
-              !trim.substring(2).contains(delimiter))) {
-        var end = i;
-        while (end + 1 < lines.length && end - i < 30) {
-          end++;
-          text += '\n${lines[end].text}';
-          if (lines[end].text.contains(delimiter)) break;
-        }
-        if (text.substring(2).contains(delimiter)) {
-          blocks.add(
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: NoteMathText(text, textAlign: textAlign),
-            ),
-          );
-          i = end;
-          continue;
-        }
-      }
+      final displayBlock =
+          text.contains('\n') &&
+          (trim.startsWith(r'$$') || trim.startsWith(r'\['));
       final date = RegExp(r'^\d{2}/\d{2}/\d{4}$').hasMatch(trim);
       final heading = line.attributes['header'] as int? ?? 0;
       final base = TextStyle(
@@ -312,14 +342,16 @@ class NoteReader extends StatelessWidget {
       if (spans.isNotEmpty || line.runs.isEmpty) {
         blocks.add(
           Padding(
-            padding: EdgeInsets.only(
-              top: date
-                  ? 8
-                  : heading > 0
-                  ? 10
-                  : 2,
-              bottom: date ? 2 : 8,
-            ),
+            padding: displayBlock
+                ? const EdgeInsets.symmetric(vertical: 8)
+                : EdgeInsets.only(
+                    top: date
+                        ? 8
+                        : heading > 0
+                        ? 10
+                        : 2,
+                    bottom: date ? 2 : 8,
+                  ),
             child: spans.isEmpty ? const SizedBox(height: 5) : textBlock(),
           ),
         );

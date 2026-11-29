@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_quill/flutter_quill.dart' as q;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -163,6 +164,48 @@ void main() {
       reopened.controller.document.toPlainText(),
       contains('Base editado'),
     );
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+  });
+  testWidgets('la fórmula de varias líneas se renderiza después de guardar', (
+    tester,
+  ) async {
+    const tex =
+        r'\frac{1}{2} +'
+        '\n'
+        r'x^2';
+    const source =
+        r'\('
+        '$tex'
+        r'\)';
+    final repo = await openEditor(tester);
+    final editor = tester
+        .widget<q.QuillEditor>(find.byType(q.QuillEditor))
+        .controller;
+    editor.updateSelection(
+      const TextSelection.collapsed(offset: 4),
+      q.ChangeSource.local,
+    );
+    await tester.tap(find.byTooltip('Fórmula'));
+    await tester.pumpAndSettle();
+    final dialog = find.byType(AlertDialog);
+    await tester.enterText(
+      find.descendant(of: dialog, matching: find.byType(TextField)),
+      tex,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<Math>(find.byType(Math)).parseError, isNull);
+    await tester.tap(find.text('Insertar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+    expect(repo.notes['n']!.plainText, contains('Base$source'));
+
+    await tester.tap(find.byTooltip('Lectura'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Math>(find.byType(Math)).parseError, isNull);
+    expect(find.text('Base\uFFFC', findRichText: true), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
