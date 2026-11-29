@@ -231,6 +231,45 @@ void main() {
       );
     },
   );
+  test(
+    'guest transfer reminder honors the preference after reopening',
+    () async {
+      final root = await Directory.systemTemp.createTemp(
+        'draftai_guest_prompt',
+      );
+      addTearDown(() => root.delete(recursive: true));
+      final secure = MemorySecureStore();
+      ProfileVaultManager openProfiles() => ProfileVaultManager(
+        root: root,
+        cache: root,
+        secure: secure,
+        newId: () => 'unused',
+      );
+
+      final profiles = openProfiles();
+      await profiles.activate(guestOwnerId);
+      final guest = profiles.activeNotes;
+      try {
+        expect(await profiles.guestMovePromptEnabled(), isTrue);
+        await profiles.setGuestMovePromptEnabled(false);
+        expect(await guest.preference('guest_move_prompt'), 'false');
+        expect(await profiles.guestMovePromptEnabled(), isFalse);
+      } finally {
+        await guest.db.close();
+      }
+
+      final reopened = openProfiles();
+      await reopened.activate(guestOwnerId);
+      try {
+        expect(await reopened.guestMovePromptEnabled(), isFalse);
+        await reopened.setGuestMovePromptEnabled(true);
+        expect(await reopened.guestMovePromptEnabled(), isTrue);
+      } finally {
+        await reopened.activeNotes.db.close();
+      }
+    },
+  );
+
   test('filter includes end date and ignores accents', () {
     final notes = [
       note(),

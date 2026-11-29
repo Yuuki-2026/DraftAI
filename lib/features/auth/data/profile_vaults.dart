@@ -32,6 +32,8 @@ class _ProfileVault {
 
 /// Opens one independently encrypted local library for the guest and each UID.
 class ProfileVaultManager implements ProfileVaultService {
+  static const _guestMovePromptKey = 'guest_move_prompt';
+
   final Directory root, cache;
   final SecureStore secure;
   final String Function() newId;
@@ -104,14 +106,16 @@ class ProfileVaultManager implements ProfileVaultService {
       (await _open(guestOwnerId)).notes.noteCount();
 
   @override
-  Future<bool> guestMovePromptEnabled() async =>
-      (await _open(guestOwnerId)).notes.preference('guest_move_prompt') !=
-      'false';
+  Future<bool> guestMovePromptEnabled() async {
+    final guest = await _open(guestOwnerId);
+    final value = await guest.notes.preference(_guestMovePromptKey);
+    return value != 'false';
+  }
 
   @override
   Future<void> setGuestMovePromptEnabled(bool enabled) async =>
       (await _open(guestOwnerId)).notes
-          .setPreference('guest_move_prompt', enabled ? 'true' : 'false');
+          .setPreference(_guestMovePromptKey, enabled ? 'true' : 'false');
 
   @override
   Future<void> moveGuestTo(String ownerId) async {
