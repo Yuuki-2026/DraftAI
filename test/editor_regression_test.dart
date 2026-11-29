@@ -19,7 +19,11 @@ final _originalDate = DateTime(2026, 10, 15);
 final _editDate = DateTime(2026, 11, 28, 12);
 const _noteTitle = 'Sistemas operativos';
 
-Future<MemoryNotes> openEditor(WidgetTester tester, {bool edit = true}) async {
+Future<MemoryNotes> openEditor(
+  WidgetTester tester, {
+  bool edit = true,
+  String text = 'Base',
+}) async {
   tester.view.physicalSize = const Size(500, 1100);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -30,7 +34,7 @@ Future<MemoryNotes> openEditor(WidgetTester tester, {bool edit = true}) async {
     id: 'n',
     folderId: 'f',
     title: _noteTitle,
-    plainText: 'Base',
+    plainText: text,
     createdAt: _originalDate,
     updatedAt: _originalDate,
   );
@@ -183,6 +187,49 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'the reading page indicator updates without rebuilding the note',
+    (tester) async {
+      final text = List.generate(
+        80,
+        (index) => 'Párrafo $index. Contenido de prueba para el modo lectura.',
+      ).join('\n');
+      await openEditor(tester, edit: false, text: text);
+      tester.view.physicalSize = const Size(500, 340);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Lectura'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Mostrar indicador de páginas'));
+      await tester.pumpAndSettle();
+
+      final reader = tester.widget<NoteReader>(find.byType(NoteReader));
+      final scroll = tester
+          .widget<ListView>(find.byType(ListView).first)
+          .controller!;
+      final firstPage = find.textContaining('Página 1 / ', skipOffstage: false);
+      final secondPage = find.textContaining(
+        'Página 2 / ',
+        skipOffstage: false,
+      );
+      expect(firstPage, findsOneWidget);
+
+      scroll.jumpTo(scroll.position.viewportDimension + 1);
+      await tester.pumpAndSettle();
+      expect(secondPage, findsOneWidget);
+      expect(tester.widget<NoteReader>(find.byType(NoteReader)), same(reader));
+
+      scroll.jumpTo(0);
+      await tester.pumpAndSettle();
+      expect(firstPage, findsOneWidget);
+      expect(tester.widget<NoteReader>(find.byType(NoteReader)), same(reader));
+      await tester.tap(find.byTooltip('Ocultar indicador de páginas'));
+      await tester.pumpAndSettle();
+      expect(firstPage, findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('save is explicit; back exits reading before leaving the note', (
     tester,
   ) async {

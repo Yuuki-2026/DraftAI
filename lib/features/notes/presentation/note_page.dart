@@ -60,7 +60,7 @@ class _NotePageState extends ConsumerState<NotePage> {
       allowPop = false,
       dictating = false;
   bool showPageIndicator = false;
-  int readingPage = 1, readingPageCount = 1;
+  final readingPagination = ValueNotifier((page: 1, count: 1));
   String? persistentTextColor, persistentHighlightColor;
   Future<bool>? activeSave;
   String status = 'Guardado en este dispositivo';
@@ -129,7 +129,11 @@ class _NotePageState extends ConsumerState<NotePage> {
       return;
     }
     final position = scroll.position;
-    if (position.viewportDimension <= 0) return;
+    if (!position.hasContentDimensions ||
+        !position.hasViewportDimension ||
+        position.viewportDimension <= 0) {
+      return;
+    }
     final pageCount =
         ((position.maxScrollExtent + position.viewportDimension) /
                 position.viewportDimension)
@@ -142,11 +146,7 @@ class _NotePageState extends ConsumerState<NotePage> {
             .clamp(0, pageCount - 1)
             .toInt() +
         1;
-    if (page == readingPage && pageCount == readingPageCount) return;
-    setState(() {
-      readingPage = page;
-      readingPageCount = pageCount;
-    });
+    readingPagination.value = (page: page, count: pageCount);
   }
 
   void _togglePageIndicator() {
@@ -391,6 +391,7 @@ class _NotePageState extends ConsumerState<NotePage> {
     focus.dispose();
     scroll.removeListener(_updateReadingPage);
     scroll.dispose();
+    readingPagination.dispose();
     editorScroll.dispose();
     super.dispose();
   }
@@ -533,8 +534,11 @@ class _NotePageState extends ConsumerState<NotePage> {
                       ),
                       if (showPageIndicator)
                         Expanded(
-                          child: Meta(
-                            '${tr(context, 'Página')} $readingPage / $readingPageCount · ${tr(context, 'aprox.')}',
+                          child: ValueListenableBuilder(
+                            valueListenable: readingPagination,
+                            builder: (context, pagination, _) => Meta(
+                              '${tr(context, 'Página')} ${pagination.page} / ${pagination.count} · ${tr(context, 'aprox.')}',
+                            ),
                           ),
                         )
                       else
