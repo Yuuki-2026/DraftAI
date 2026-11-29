@@ -49,11 +49,15 @@ class SourceDraft {
       include = other.include {
     saved = other.saved;
   }
-  void apply(SourceDraft other) {
+  void applyDestination(SourceDraft other) {
     folderId = other.folderId;
     noteId = other.noteId;
     folderName = other.folderName;
     noteTitle = other.noteTitle;
+  }
+
+  void apply(SourceDraft other) {
+    applyDestination(other);
     text = other.text;
     summary = other.summary;
     include = other.include;

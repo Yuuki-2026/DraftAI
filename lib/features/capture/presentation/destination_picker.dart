@@ -91,12 +91,34 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
     });
   }
 
+  int? get _nextUnreviewedIndex {
+    for (var offset = 1; offset < drafts.length; offset++) {
+      final candidate = (index + offset) % drafts.length;
+      if (!drafts[candidate].saved && !reviewed.contains(candidate)) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
+  void _applyDestinationToBatch() {
+    final destination = current;
+    setState(() {
+      for (final (i, draft) in drafts.indexed) {
+        if (draft.saved) continue;
+        draft.applyDestination(destination);
+        reviewed.add(i);
+      }
+    });
+  }
+
   Future<void> next() async {
+    if (busy) return;
     if (voice) {
       await ref.read(speechPort).stop();
       voice = false;
     }
-    if (!mounted) return;
+    if (!mounted || busy) return;
     if (step == 0 &&
             current.folderId == null &&
             current.folderName.trim().isEmpty ||
@@ -117,17 +139,9 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
       return;
     }
     reviewed.add(index);
-    if (reviewed.length < drafts.length && index == drafts.length - 1) {
-      move(
-        List.generate(
-          drafts.length,
-          (i) => i,
-        ).firstWhere((i) => !reviewed.contains(i)),
-      );
-      return;
-    }
-    if (index < drafts.length - 1) {
-      move(index + 1);
+    final nextIndex = _nextUnreviewedIndex;
+    if (nextIndex != null) {
+      move(nextIndex);
       return;
     }
     setState(() => busy = true);
@@ -264,7 +278,7 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
                             ? 'Guardando…'
                             : step < 2
                             ? 'Continuar al paso ' + (step + 2).toString()
-                            : index < drafts.length - 1
+                            : _nextUnreviewedIndex != null
                             ? 'Siguiente fuente'
                             : widget.reviewOnly
                             ? 'Confirmar destino'
@@ -565,14 +579,7 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
                   ],
                   if (drafts.length > 1)
                     TextButton.icon(
-                      onPressed: () => setState(() {
-                        for (final other in drafts.where((v) => !v.saved)) {
-                          other.folderId = d.folderId;
-                          other.folderName = d.folderName;
-                          other.noteId = d.noteId;
-                          other.noteTitle = d.noteTitle;
-                        }
-                      }),
+                      onPressed: busy ? null : _applyDestinationToBatch,
                       icon: const Icon(Icons.copy_all_outlined, size: 18),
                       label: Text(
                         tr(context, 'Aplicar este destino a todo el lote'),
