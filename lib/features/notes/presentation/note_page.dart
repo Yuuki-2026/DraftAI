@@ -3,6 +3,7 @@ import '../../../core/presentation/action_panel.dart';
 import 'dart:convert';
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart' as q;
@@ -678,6 +679,11 @@ class _NotePageState extends ConsumerState<NotePage> {
                               scrollController: editorScroll,
                               key: ValueKey((editor, editing)),
                               config: q.QuillEditorConfig(
+                                contextMenuBuilder:
+                                    defaultTargetPlatform ==
+                                        TargetPlatform.android
+                                    ? _editorContextMenu
+                                    : null,
                                 customStyles: q.DefaultStyles(
                                   paragraph:
                                       q.DefaultStyles.getInstance(context)
@@ -1037,6 +1043,44 @@ class _NotePageState extends ConsumerState<NotePage> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) Navigator.pop(context);
       });
+    });
+  }
+
+  Widget _editorContextMenu(BuildContext context, q.QuillRawEditorState state) {
+    final items = state.contextMenuButtonItems.toList();
+    final index = items.indexWhere(
+      (item) => item.type == ContextMenuButtonType.paste,
+    );
+    final paste = ContextMenuButtonItem(
+      type: ContextMenuButtonType.paste,
+      onPressed: () => unawaited(_pasteFromEditorMenu(state)),
+    );
+    // Flutter omits the standard paste item when the clipboard has no text.
+    if (index < 0) {
+      items.insert(0, paste);
+    } else {
+      items[index] = paste;
+    }
+    return TextFieldTapRegion(
+      child: AdaptiveTextSelectionToolbar.buttonItems(
+        anchors: state.contextMenuAnchors,
+        buttonItems: items,
+      ),
+    );
+  }
+
+  Future<void> _pasteFromEditorMenu(q.QuillRawEditorState state) async {
+    if (!editing || saving || inserting) return;
+    final insertion = editor.selection.extentOffset;
+    await runAction(context, () async {
+      final files = await ref.read(mediaPort).pick(CaptureSource.clipboard);
+      if (!mounted || !state.mounted || !editing || saving) return;
+      if (files.isEmpty) {
+        await state.pasteText(SelectionChangedCause.toolbar);
+        return;
+      }
+      state.hideToolbar();
+      await _insertFiles(files, at: insertion);
     });
   }
 

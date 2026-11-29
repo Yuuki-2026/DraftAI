@@ -1,18 +1,40 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import '../../notes/domain/entities.dart';
 
 abstract final class FileValidation {
   static const maxBytes = 15 * 1024 * 1024;
+  static const _pngHeader = [137, 80, 78, 71, 13, 10, 26, 10];
+  static const _jpegHeader = [255, 216, 255];
+
+  static String? imageMime(Uint8List bytes) {
+    if (_hasPrefix(bytes, _pngHeader)) return 'image/png';
+    if (_hasPrefix(bytes, _jpegHeader)) return 'image/jpeg';
+    if (_isWebp(bytes)) return 'image/webp';
+    return null;
+  }
+
+  static bool _hasPrefix(Uint8List bytes, List<int> prefix) {
+    if (bytes.length < prefix.length) return false;
+    for (var i = 0; i < prefix.length; i++) {
+      if (bytes[i] != prefix[i]) return false;
+    }
+    return true;
+  }
+
+  static bool _isWebp(Uint8List bytes) =>
+      bytes.length >= 12 &&
+      latin1.decode(bytes.sublist(0, 4)) == 'RIFF' &&
+      latin1.decode(bytes.sublist(8, 12)) == 'WEBP';
+
   static void validate(PickedFile f) {
     final b = f.bytes;
     if (b.isEmpty || b.length > maxBytes) {
       throw const AppFailure('Archivo vacío o mayor de 15 MB.');
     }
     final name = f.name.toLowerCase();
-    bool starts(List<int> magic) =>
-        b.length >= magic.length &&
-        List.generate(magic.length, (i) => b[i] == magic[i]).every((v) => v);
+    bool starts(List<int> magic) => _hasPrefix(b, magic);
     var valid = false;
     switch (f.mime) {
       case 'application/pdf':
@@ -23,10 +45,7 @@ abstract final class FileValidation {
                 .decode(b.sublist(b.length > 2048 ? b.length - 2048 : 0))
                 .contains('%%EOF');
       case 'image/png':
-        valid =
-            name.endsWith('.png') &&
-            starts([137, 80, 78, 71, 13, 10, 26, 10]) &&
-            b.length >= 33;
+        valid = name.endsWith('.png') && starts(_pngHeader) && b.length >= 33;
         if (valid) {
           final d = b.buffer.asByteData(b.offsetInBytes, b.lengthInBytes);
           final w = d.getUint32(16), h = d.getUint32(20);
@@ -35,7 +54,7 @@ abstract final class FileValidation {
       case 'image/jpeg':
         valid =
             (name.endsWith('.jpg') || name.endsWith('.jpeg')) &&
-            starts([255, 216, 255]) &&
+            starts(_jpegHeader) &&
             b.length >= 4;
         if (valid) {
           var found = false, i = 2;
@@ -66,11 +85,7 @@ abstract final class FileValidation {
           valid = found;
         }
       case 'image/webp':
-        valid =
-            name.endsWith('.webp') &&
-            b.length >= 30 &&
-            latin1.decode(b.sublist(0, 4)) == 'RIFF' &&
-            latin1.decode(b.sublist(8, 12)) == 'WEBP';
+        valid = name.endsWith('.webp') && b.length >= 30 && _isWebp(b);
         if (valid && latin1.decode(b.sublist(12, 16)) == 'VP8X') {
           final w = 1 + b[24] + (b[25] << 8) + (b[26] << 16),
               h = 1 + b[27] + (b[28] << 8) + (b[29] << 16);

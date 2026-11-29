@@ -22,6 +22,7 @@ class LocalMediaRepository implements MediaRepository {
   @override
   Future<List<PickedFile>> pick(CaptureSource source) async {
     try {
+      if (source == CaptureSource.clipboard) return await _pickClipboardImage();
       if (source == CaptureSource.files) {
         final result = await FilePicker.pickFiles(
           type: FileType.custom,
@@ -70,6 +71,34 @@ class LocalMediaRepository implements MediaRepository {
         'No se pudo abrir la cámara o los archivos. Revisa los permisos del dispositivo.',
       );
     }
+  }
+
+  Future<List<PickedFile>> _pickClipboardImage() async {
+    Uint8List? bytes;
+    try {
+      bytes = await const MethodChannel('draftai/clipboard')
+          .invokeMethod<Uint8List>('readImage');
+    } on PlatformException catch (failure) {
+      if (failure.code == 'clipboard_image_too_large') {
+        throw const AppFailure('El archivo supera 15 MB.');
+      }
+      throw const AppFailure('No se pudo leer la imagen del portapapeles.');
+    } on MissingPluginException {
+      return [];
+    }
+    if (bytes == null) return [];
+    final mime = FileValidation.imageMime(bytes);
+    final extension = switch (mime) {
+      'image/png' => 'png',
+      'image/jpeg' => 'jpg',
+      'image/webp' => 'webp',
+      _ => throw const AppFailure(
+        'La imagen del portapapeles debe ser PNG, JPEG o WebP.',
+      ),
+    };
+    final file = PickedFile('imagen-portapapeles.$extension', mime!, bytes);
+    FileValidation.validate(file);
+    return [file];
   }
 
   String _mime(String name) => switch (p.extension(name).toLowerCase()) {

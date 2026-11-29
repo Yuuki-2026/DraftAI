@@ -239,6 +239,10 @@ const english = <String, String>{
   'Tipos': 'Styles',
   'Tipos y formato': 'Styles and formatting',
   'Fórmula': 'Formula',
+  'No se pudo leer la imagen del portapapeles.':
+      'Could not read the clipboard image.',
+  'La imagen del portapapeles debe ser PNG, JPEG o WebP.':
+      'The clipboard image must be PNG, JPEG, or WebP.',
   'Insertar': 'Insert',
   'Color de carpeta': 'Folder color',
   'Renombrar carpeta': 'Rename folder',

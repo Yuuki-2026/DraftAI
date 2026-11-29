@@ -145,4 +145,4 @@ class ExportOptions {
 
 enum AiAction { summarize, improve }
 
-enum CaptureSource { camera, gallery, files }
+enum CaptureSource { camera, gallery, files, clipboard }
