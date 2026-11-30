@@ -1529,10 +1529,62 @@ class FolderColorWheelIcon extends StatelessWidget {
   );
 }
 
+final _folderHexDigits = RegExp(r'^[0-9a-fA-F]{6}$');
+
 int? _parseFolderHex(String value) {
-  final hex = value.trim().replaceFirst('#', '');
-  if (!RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(hex)) return null;
+  final text = value.trim();
+  final hex = text.startsWith('#') ? text.substring(1) : text;
+  if (!_folderHexDigits.hasMatch(hex)) return null;
   return 0xFF000000 | int.parse(hex, radix: 16);
+}
+
+class _FolderHexField extends StatefulWidget {
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  const _FolderHexField({required this.value, required this.onChanged});
+
+  @override
+  State<_FolderHexField> createState() => _FolderHexFieldState();
+}
+
+class _FolderHexFieldState extends State<_FolderHexField> {
+  late final _controller = TextEditingController(text: widget.value);
+
+  @override
+  void didUpdateWidget(covariant _FolderHexField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_controller.text != widget.value) {
+      _controller.value = TextEditingValue(
+        text: widget.value,
+        selection: TextSelection.collapsed(offset: widget.value.length),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: _controller,
+    autocorrect: false,
+    enableSuggestions: false,
+    textCapitalization: TextCapitalization.characters,
+    textInputAction: TextInputAction.done,
+    onChanged: widget.onChanged,
+    decoration: InputDecoration(
+      labelText: 'HEX',
+      hintText: '#RRGGBB',
+      errorText: _parseFolderHex(widget.value) == null
+          ? tr(context, 'Usa seis dígitos hexadecimales.')
+          : null,
+      errorMaxLines: 2,
+    ),
+  );
 }
 
 Color _folderForeground(Color color) =>
@@ -1553,10 +1605,10 @@ Future<void> editFolder(
   final original = color;
   var selectedHue = HSVColor.fromColor(Color(color)).hue;
   var hex = _folderHex(color);
-  void selectColor(int value, {double? hue}) {
+  void selectColor(int value, {double? hue, String? hexInput}) {
     color = value;
     selectedHue = hue ?? HSVColor.fromColor(Color(value)).hue;
-    hex = _folderHex(value);
+    hex = hexInput ?? _folderHex(value);
   }
 
   final result = await showDialog<Folder>(
@@ -1639,9 +1691,16 @@ Future<void> editFolder(
                       selectColor(next.toARGB32(), hue: hue);
                     }),
                   ),
-                  InputDecorator(
-                    decoration: const InputDecoration(labelText: 'HEX'),
-                    child: SelectableText(hex),
+                  _FolderHexField(
+                    value: hex,
+                    onChanged: (value) => set(() {
+                      final parsed = _parseFolderHex(value);
+                      if (parsed == null) {
+                        hex = value;
+                      } else {
+                        selectColor(parsed, hexInput: value);
+                      }
+                    }),
                   ),
                   const SizedBox(height: 14),
                   Wrap(

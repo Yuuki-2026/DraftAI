@@ -1,3 +1,4 @@
+import 'package:draft_ai/core/presentation/design.dart';
 import 'package:draft_ai/features/notes/domain/entities.dart';
 
 import 'package:draft_ai/features/notes/presentation/controller.dart';
@@ -159,4 +160,46 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('HEX actualiza el color y bloquea códigos inválidos', (
+    tester,
+  ) async {
+    final repo = await _openColorPicker(tester, 640);
+    final field = find.byType(TextField);
+    final apply = find.widgetWithText(FilledButton, 'Aplicar');
+    final preview = find.byType(FolderGlyph);
+    Future<void> enterHex(String text) async {
+      await tester.ensureVisible(field);
+      await tester.pumpAndSettle();
+      await tester.enterText(field, text);
+      await tester.pumpAndSettle();
+    }
+
+    await enterHex('39bbf7');
+    expect(tester.widget<FolderGlyph>(preview).color, 0xFF39BBF7);
+    expect(tester.widget<FilledButton>(apply).onPressed, isNotNull);
+
+    for (final invalid in ['#39BB', '12#3456', '#G9BBF7', '#39BBF700']) {
+      await enterHex(invalid);
+      expect(find.text('Usa seis dígitos hexadecimales.'), findsOneWidget);
+      expect(tester.widget<FilledButton>(apply).onPressed, isNull);
+      expect(tester.widget<FolderGlyph>(preview).color, 0xFF39BBF7);
+    }
+
+    final reset = find.text('Regresar');
+    await tester.ensureVisible(reset);
+    await tester.pumpAndSettle();
+    await tester.tap(reset);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).controller?.text, '#00FFFF');
+    expect(tester.widget<FilledButton>(apply).onPressed, isNotNull);
+
+    await enterHex('#fedcba');
+    expect(tester.widget<FolderGlyph>(preview).color, 0xFFFEDCBA);
+    expect(repo.folders[_folder.id]?.color, _folder.color);
+    await tester.tap(apply);
+    await tester.pumpAndSettle();
+    expect(repo.folders[_folder.id]?.color, 0xFFFEDCBA);
+    expect(tester.takeException(), isNull);
+  });
 }

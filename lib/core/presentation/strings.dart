@@ -632,6 +632,7 @@ const extraEnglish = <String, String>{
   "Restauración de historial": "History restore",
   "Restaurar": "Restore",
   "Regresar": "Reset",
+  'Usa seis dígitos hexadecimales.': 'Enter six hexadecimal digits.',
   "Restaurar versión": "Restore version",
   "Resumen generado": "Generated summary",
   "Resúmenes y contexto para otras herramientas":
