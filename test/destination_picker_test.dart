@@ -17,6 +17,7 @@ Future<void> _openPicker(
   WidgetTester tester, {
   required int count,
   required Future<void> Function(List<SourceDraft>) onComplete,
+  Brightness brightness = Brightness.light,
 }) async {
   tester.view.physicalSize = const Size(400, 900);
   tester.view.devicePixelRatio = 1;
@@ -31,6 +32,13 @@ Future<void> _openPicker(
       id: 'motion',
       folderId: 'physics',
       title: 'Movimiento',
+      createdAt: date,
+      updatedAt: date,
+    )
+    ..notes['energy'] = Note(
+      id: 'energy',
+      folderId: 'physics',
+      title: 'Energía',
       createdAt: date,
       updatedAt: date,
     )
@@ -58,7 +66,7 @@ Future<void> _openPicker(
     ProviderScope(
       overrides: [notesPort.overrideWithValue(repo)],
       child: MaterialApp(
-        theme: appTheme(Brightness.light),
+        theme: appTheme(brightness),
         locale: const Locale('es'),
         supportedLocales: const [Locale('es')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -88,6 +96,49 @@ Future<void> _chooseDestination(
 }
 
 void main() {
+  for (final brightness in Brightness.values) {
+    testWidgets('resalta el apunte seleccionado en tema ${brightness.name}', (
+      tester,
+    ) async {
+      await _openPicker(
+        tester,
+        count: 1,
+        onComplete: (_) async {},
+        brightness: brightness,
+      );
+      final colors = appTheme(brightness).colorScheme;
+      Finder material(String title) => find
+          .ancestor(of: find.text(title), matching: find.byType(Material))
+          .first;
+      ListTile tile(String title) =>
+          tester.widget<ListTile>(find.widgetWithText(ListTile, title));
+      Color? colorOf(String title) =>
+          tester.widget<Material>(material(title)).color;
+
+      await _tap(tester, 'Física');
+      expect(colorOf('Física'), colors.surfaceContainerHigh);
+      await _tap(tester, 'Continuar al paso 2');
+
+      for (final (chosen, other) in [
+        ('Movimiento', 'Energía'),
+        ('Energía', 'Movimiento'),
+      ]) {
+        await _tap(tester, chosen);
+        expect(tile(chosen).selected, isTrue);
+        expect(colorOf(chosen), colors.surfaceContainerHighest);
+        final badge = tile(chosen).trailing! as Container;
+        expect((badge.decoration! as BoxDecoration).color, colors.primary);
+        final check = badge.child! as Icon;
+        expect(check.icon, Icons.check);
+        expect(check.color, colors.onPrimary);
+
+        expect(tile(other).selected, isFalse);
+        expect(colorOf(other), colors.surfaceContainerLow);
+        expect((tile(other).trailing! as Icon).icon, Icons.circle);
+      }
+    });
+  }
+
   testWidgets('un destino común habilita Guardar lote sin repetir pasos', (
     tester,
   ) async {

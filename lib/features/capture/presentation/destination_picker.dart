@@ -178,52 +178,78 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
     String subtitle,
     bool selected,
     IconData icon,
-    VoidCallback tap,
-  ) => Padding(
-    padding: const EdgeInsets.only(bottom: 9),
-    child: Material(
-      color: selected
-          ? Theme.of(context).colorScheme.surfaceContainerHigh
-          : Theme.of(context).colorScheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(9),
-        side: BorderSide(
-          color: selected
-              ? Theme.of(context).colorScheme.outline
-              : Theme.of(context).dividerColor,
-        ),
-      ),
-      child: ListTile(
-        onTap: busy ? null : tap,
-        dense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-        leading: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            border: Border.all(color: Theme.of(context).dividerColor),
-            borderRadius: BorderRadius.circular(8),
+    VoidCallback tap, {
+    bool emphasizeSelection = false,
+  }) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final highlighted = selected && emphasizeSelection;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 9),
+      child: Material(
+        color: highlighted
+            ? colors.surfaceContainerHighest
+            : selected
+            ? colors.surfaceContainerHigh
+            : colors.surfaceContainerLow,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(9),
+          side: BorderSide(
+            color: highlighted
+                ? colors.onSurfaceVariant
+                : selected
+                ? colors.outline
+                : theme.dividerColor,
           ),
-          child: Icon(icon, size: 18),
         ),
-        title: Text(
-          title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-        ),
-        subtitle: Text(
-          subtitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 10),
-        ),
-        trailing: Icon(
-          selected ? Icons.check : Icons.circle,
-          size: selected ? 18 : 5,
+        child: ListTile(
+          onTap: busy ? null : tap,
+          selected: highlighted,
+          selectedColor: colors.onSurface,
+          dense: true,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 5,
+          ),
+          leading: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              border: Border.all(color: Theme.of(context).dividerColor),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, size: 18),
+          ),
+          title: Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 10),
+          ),
+          trailing: highlighted
+              ? Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    color: colors.primary,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Icon(Icons.check, size: 16, color: colors.onPrimary),
+                )
+              : Icon(
+                  selected ? Icons.check : Icons.circle,
+                  size: selected ? 18 : 5,
+                ),
         ),
       ),
-    ),
-  );
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final lib = ref.watch(libraryProvider).value ?? const Library([], [], []);
@@ -556,6 +582,7 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
                         d.noteId = n.id;
                         d.noteTitle = n.title;
                       }),
+                      emphasizeSelection: !widget.reviewOnly,
                     ),
                   if (notes.isEmpty)
                     Padding(
