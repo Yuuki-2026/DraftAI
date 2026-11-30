@@ -504,6 +504,7 @@ const extraEnglish = <String, String>{
   "Buscar": "Search",
   "Buscar apuntes": "Search notes",
   "Buscar en tus apuntes": "Search your notes",
+  "Buscar en {folder}": "Search in {folder}",
   "Buscar por voz": "Voice search",
   "Búsqueda por voz": "Voice search",
   "Cambios sin guardar": "Unsaved changes",

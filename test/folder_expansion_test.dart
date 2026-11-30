@@ -5,6 +5,7 @@ import 'package:draft_ai/features/notes/presentation/controller.dart';
 import 'package:draft_ai/features/notes/presentation/library_page.dart';
 import 'package:draft_ai/features/notes/presentation/note_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_quill/flutter_quill.dart' as q;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,8 +19,13 @@ class _Speech extends Fake implements SpeechService {
   Future<void> stop() async {}
 }
 
-Future<void> _openLibrary(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(420, 1050);
+Future<void> _openLibrary(
+  WidgetTester tester, {
+  String mathFolder = 'Matemáticas',
+  String language = 'es',
+  Size size = const Size(420, 1050),
+}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -30,7 +36,7 @@ Future<void> _openLibrary(WidgetTester tester) async {
     ('m', 'Matemáticas', 7),
     ('f', 'Física', 8),
   ]) {
-    notes.folders[id] = Folder(id, name, 0xffffffff);
+    notes.folders[id] = Folder(id, id == 'm' ? mathFolder : name, 0xffffffff);
     for (var number = 1; number <= count; number++) {
       final note = Note(
         id: '$id-$number',
@@ -53,8 +59,8 @@ Future<void> _openLibrary(WidgetTester tester) async {
       ],
       child: MaterialApp(
         theme: appTheme(Brightness.light),
-        locale: const Locale('es'),
-        supportedLocales: const [Locale('es')],
+        locale: Locale(language),
+        supportedLocales: const [Locale('es'), Locale('en')],
         localizationsDelegates: const [
           ...GlobalMaterialLocalizations.delegates,
           q.FlutterQuillLocalizations.delegate,
@@ -119,7 +125,53 @@ void main() {
       final search = find.text(grid ? 'Abrir' : 'Buscar en carpeta').first;
       await _tap(tester, search);
       expect(tester.widget<SearchPage>(find.byType(SearchPage)).folderId, 'm');
+      expect(find.text('Buscar en Matemáticas'), findsOneWidget);
+      final results = tester.widgetList<NoteTile>(find.byType(NoteTile));
+      expect(results, isNotEmpty);
+      expect(results.map((tile) => tile.note.folderId).toSet(), {'m'});
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets(
+    'la búsqueda permite consultar nombres largos en una pantalla estrecha',
+    (tester) async {
+      const folder =
+          'Matemáticas aplicadas a ingeniería, investigación y análisis de datos avanzados';
+      await _openLibrary(
+        tester,
+        mathFolder: folder,
+        language: 'en',
+        size: const Size(320, 900),
+      );
+      await _tap(tester, find.text('Search in folder').first);
+
+      const label = 'Search in $folder';
+      final labelText = find.text(label);
+      final paragraph = tester.renderObject<RenderParagraph>(labelText);
+      expect(paragraph.overflow, TextOverflow.ellipsis);
+      expect(paragraph.didExceedMaxLines, isTrue);
+
+      final field = find.byKey(const Key('search-field'));
+      await tester.longPress(find.byTooltip(label));
+      await tester.pumpAndSettle();
+      expect(find.text(label, findRichText: true), findsNWidgets(2));
+      await tester.tap(field);
+      await tester.enterText(field, 'Matemáticas 7');
+      await tester.pumpAndSettle();
+      expect(labelText, findsOneWidget);
+      expect(tester.widget<NoteTile>(find.byType(NoteTile)).note.id, 'm-7');
+      expect(tester.takeException(), isNull);
+
+      Navigator.of(tester.element(field)).pop();
+      await tester.pumpAndSettle();
+      await _tap(tester, find.byTooltip('Search'));
+      expect(
+        tester.widget<TextField>(field).decoration!.hintText,
+        'Search your notes',
+      );
+      expect(find.byTooltip(label), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

@@ -1992,6 +1992,16 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   Widget build(BuildContext context) {
     final lib = ref.watch(libraryProvider).value;
     final appName = tr(context, 'DraftAI');
+    final folderName = lib?.folders
+        .where((folder) => folder.id == widget.folderId)
+        .firstOrNull
+        ?.name;
+    final folderSearch = folderName == null
+        ? null
+        : tr(
+            context,
+            'Buscar en {folder}',
+          ).replaceFirst('{folder}', folderName);
     final results = NoteFilter.apply(
       lib?.active ?? [],
       query: search.text,
@@ -2016,8 +2026,22 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 controller: search,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
-                  hintText: tr(context, 'Buscar en tus apuntes'),
-                  prefixIcon: const Icon(Icons.search),
+                  hintText: folderSearch == null
+                      ? tr(context, 'Buscar en tus apuntes')
+                      : null,
+                  label: folderSearch == null
+                      ? null
+                      : Text(
+                          folderSearch,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                  prefixIcon: folderSearch == null
+                      ? const Icon(Icons.search)
+                      : Tooltip(
+                          message: folderSearch,
+                          child: const Icon(Icons.search),
+                        ),
                   suffixIcon: IconButton(
                     tooltip: listening ? 'Detener voz' : 'Buscar por voz',
                     onPressed: _voice,
