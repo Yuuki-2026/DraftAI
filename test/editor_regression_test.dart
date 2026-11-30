@@ -188,47 +188,44 @@ void main() {
     );
   }
 
-  testWidgets(
-    'the reading page indicator updates without rebuilding the note',
-    (tester) async {
-      final text = List.generate(
-        80,
-        (index) => 'Párrafo $index. Contenido de prueba para el modo lectura.',
-      ).join('\n');
-      await openEditor(tester, edit: false, text: text);
-      tester.view.physicalSize = const Size(500, 340);
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Lectura'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Mostrar indicador de páginas'));
-      await tester.pumpAndSettle();
+  testWidgets('reading scrolls and changes text size without estimated pages', (
+    tester,
+  ) async {
+    final text = List.generate(
+      80,
+      (index) => 'Párrafo $index. Contenido de prueba para el modo lectura.',
+    ).join('\n');
+    await openEditor(tester, edit: false, text: text);
+    tester.view.physicalSize = const Size(500, 340);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Lectura'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Mostrar indicador de páginas'), findsNothing);
 
-      final reader = tester.widget<NoteReader>(find.byType(NoteReader));
-      final scroll = tester
-          .widget<ListView>(find.byType(ListView).first)
-          .controller!;
-      final firstPage = find.textContaining('Página 1 / ', skipOffstage: false);
-      final secondPage = find.textContaining(
-        'Página 2 / ',
-        skipOffstage: false,
-      );
-      expect(firstPage, findsOneWidget);
+    final readerFinder = find.byType(NoteReader);
+    final reader = tester.widget<NoteReader>(readerFinder);
+    final scroll = tester
+        .widget<ListView>(find.byType(ListView).first)
+        .controller!;
+    scroll.jumpTo(scroll.position.viewportDimension + 1);
+    await tester.pumpAndSettle();
+    expect(scroll.offset, greaterThan(0));
+    expect(tester.widget<NoteReader>(readerFinder), same(reader));
+    expect(find.textContaining('aprox.', skipOffstage: false), findsNothing);
 
-      scroll.jumpTo(scroll.position.viewportDimension + 1);
-      await tester.pumpAndSettle();
-      expect(secondPage, findsOneWidget);
-      expect(tester.widget<NoteReader>(find.byType(NoteReader)), same(reader));
-
-      scroll.jumpTo(0);
-      await tester.pumpAndSettle();
-      expect(firstPage, findsOneWidget);
-      expect(tester.widget<NoteReader>(find.byType(NoteReader)), same(reader));
-      await tester.tap(find.byTooltip('Ocultar indicador de páginas'));
-      await tester.pumpAndSettle();
-      expect(firstPage, findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
+    scroll.jumpTo(0);
+    await tester.pumpAndSettle();
+    double textSize() =>
+        MediaQuery.textScalerOf(tester.element(readerFinder)).scale(20);
+    final baseline = textSize();
+    await tester.tap(find.byTooltip('Ampliar texto'));
+    await tester.pumpAndSettle();
+    expect(textSize(), greaterThan(baseline));
+    await tester.tap(find.byTooltip('Reducir texto'));
+    await tester.pumpAndSettle();
+    expect(textSize(), closeTo(baseline, .01));
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('save is explicit; back exits reading before leaving the note', (
     tester,

@@ -63,8 +63,6 @@ class _NotePageState extends ConsumerState<NotePage> {
       saving = false,
       allowPop = false,
       dictating = false;
-  bool showPageIndicator = false;
-  final readingPagination = ValueNotifier((page: 1, count: 1));
   String? persistentTextColor, persistentHighlightColor;
   Future<bool>? activeSave;
   String status = 'Guardado en este dispositivo';
@@ -82,7 +80,6 @@ class _NotePageState extends ConsumerState<NotePage> {
     title.addListener(_changed);
     topic.addListener(_changed);
     editor.addListener(_changed);
-    scroll.addListener(_updateReadingPage);
     pendingFiles = List.of(widget.pendingFiles);
   }
 
@@ -128,43 +125,10 @@ class _NotePageState extends ConsumerState<NotePage> {
     target.toggledStyle = q.Style.attr(attributes);
   }
 
-  void _updateReadingPage() {
-    if (!mounted || !reading || !showPageIndicator || !scroll.hasClients) {
-      return;
-    }
-    final position = scroll.position;
-    if (!position.hasContentDimensions ||
-        !position.hasViewportDimension ||
-        position.viewportDimension <= 0) {
-      return;
-    }
-    final pageCount =
-        ((position.maxScrollExtent + position.viewportDimension) /
-                position.viewportDimension)
-            .ceil()
-            .clamp(1, 999)
-            .toInt();
-    final page =
-        (position.pixels / position.viewportDimension)
-            .floor()
-            .clamp(0, pageCount - 1)
-            .toInt() +
-        1;
-    readingPagination.value = (page: page, count: pageCount);
-  }
-
-  void _togglePageIndicator() {
-    setState(() => showPageIndicator = !showPageIndicator);
-    if (showPageIndicator) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _updateReadingPage());
-    }
-  }
-
   void _changeReadingScale(double change) {
     setState(
       () => readingScale = (readingScale + change).clamp(.85, 1.65).toDouble(),
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) => _updateReadingPage());
   }
 
   void _changed() {
@@ -399,9 +363,7 @@ class _NotePageState extends ConsumerState<NotePage> {
     topic.dispose();
     editor.dispose();
     focus.dispose();
-    scroll.removeListener(_updateReadingPage);
     scroll.dispose();
-    readingPagination.dispose();
     editorScroll.dispose();
     super.dispose();
   }
@@ -526,33 +488,8 @@ class _NotePageState extends ConsumerState<NotePage> {
                   ),
                 if (reading)
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      IconButton(
-                        tooltip: tr(
-                          context,
-                          showPageIndicator
-                              ? 'Ocultar indicador de páginas'
-                              : 'Mostrar indicador de páginas',
-                        ),
-                        onPressed: _togglePageIndicator,
-                        icon: Icon(
-                          showPageIndicator
-                              ? Icons.auto_stories
-                              : Icons.auto_stories_outlined,
-                          size: 20,
-                        ),
-                      ),
-                      if (showPageIndicator)
-                        Expanded(
-                          child: ValueListenableBuilder(
-                            valueListenable: readingPagination,
-                            builder: (context, pagination, _) => Meta(
-                              '${tr(context, 'Página')} ${pagination.page} / ${pagination.count} · ${tr(context, 'aprox.')}',
-                            ),
-                          ),
-                        )
-                      else
-                        const Spacer(),
                       IconButton(
                         tooltip: tr(context, 'Reducir texto'),
                         onPressed: readingScale <= .85

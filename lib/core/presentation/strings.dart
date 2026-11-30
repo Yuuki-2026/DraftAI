@@ -105,11 +105,7 @@ const english = <String, String>{
   "Intentar de nuevo": "Try again",
   "El apunte podrá restaurarse desde la papelera.":
       "You can restore this note from the trash.",
-  "Mostrar indicador de páginas": "Show page indicator",
-  "Ocultar indicador de páginas": "Hide page indicator",
   "Salir de lectura": "Exit reading mode",
-  "Página": "Page",
-  "aprox.": "approx.",
   "Añadir tema": "Add topic",
   "Nombre del tema": "Topic name",
   "Comprobando conexión…": "Checking connection…",
