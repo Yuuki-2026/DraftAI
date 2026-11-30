@@ -803,7 +803,8 @@ const extraEnglish = <String, String>{
   'Copiar el texto para pegarlo en otra aplicación':
       'Copy text to paste into another app',
   'Compartir archivo': 'Share file',
-  'Crear un archivo .txt o .md': 'Create a .txt or .md file',
+  'Crear un archivo .txt': 'Create a .txt file',
+  'Crear un archivo .md': 'Create a .md file',
   'Apunte anterior': 'Previous note',
   'Siguiente apunte': 'Next note',
   'Mantén pulsado y arrastra para mover': 'Press and hold, then drag to move',

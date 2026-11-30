@@ -2075,8 +2075,8 @@ Future<void> exportMenu(
       title: tr(context, 'Exportar texto'),
       caption: 'ELIGE CÓMO CONTINUAR',
       choice: true,
-      actions: const [
-        PanelAction(
+      actions: [
+        const PanelAction(
           'copy',
           'Copiar contenido',
           'Copiar el texto para pegarlo en otra aplicación',
@@ -2085,7 +2085,9 @@ Future<void> exportMenu(
         PanelAction(
           'file',
           'Compartir archivo',
-          'Crear un archivo .txt o .md',
+          format == ExportFormat.markdown
+              ? 'Crear un archivo .md'
+              : 'Crear un archivo .txt',
           Icons.share_outlined,
         ),
       ],
