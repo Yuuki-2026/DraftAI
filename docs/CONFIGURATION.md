@@ -22,15 +22,15 @@ El análisis directo admite texto e imágenes JPEG, PNG, WebP y GIF cuando el mo
 Firebase Authentication identifica cada cuenta. Invitado y cada cuenta tienen una bóveda independiente cifrada en el teléfono. Si se confirma el traslado de apuntes de Invitado, DraftAI copia y verifica los apuntes, los adjuntos y el historial antes de limpiar esa biblioteca. Las bibliotecas se guardan localmente.
 
 ## Firma Android
-Las betas 5, 6 y 7 comparten el certificado de las versiones anteriores a la beta 4. Puedes instalar la beta 7 sobre la beta 6 o la beta 5 y conservar tus apuntes. Android requiere una instalación limpia si tienes beta 4. Desinstalar la beta 4 borra sus apuntes locales. Puedes probar en otro dispositivo y mantener la beta 4 instalada donde ya tienes tus apuntes.
+Las betas 5 a 8 comparten el certificado de las versiones anteriores a la beta 4. Puedes instalar la beta 8 sobre las betas 5, 6 y 7 y conservar tus apuntes. Android requiere una instalación limpia si tienes beta 4. Desinstalar la beta 4 borra sus apuntes locales. Puedes probar en otro dispositivo y mantener la beta 4 instalada donde ya tienes tus apuntes.
 
-La configuración local de Firebase incluye la firma de beta 4. Para validar Google en las betas 5, 6 y 7, registra su huella SHA-1 y actualiza la configuración de Firebase. Invitado permite probar la biblioteca y conectar la IA con tu propia clave.
+La configuración local de Firebase incluye la firma de beta 4. Para validar Google en las betas 5 a 8, registra su huella SHA-1 y actualiza la configuración de Firebase. Invitado permite probar la biblioteca y conectar la IA con tu propia clave.
 
 El almacén de firma y sus contraseñas están excluidos de Git. Conserva una copia privada.
 
 
 ## Copias locales
-SQLite cifra los contenidos, no las fechas ni los identificadores. Las exportaciones y copias ZIP se entregan legibles por petición explícita del usuario. El ZIP contiene library.json y attachments/; no incluye credenciales ni la clave de cifrado. Actualmente puede recuperarse fuera de la app; no hay importador de copias ZIP en esta versión.
+SQLite cifra los contenidos, no las fechas ni los identificadores. Las exportaciones y copias ZIP se entregan legibles por petición explícita del usuario. El ZIP contiene library.json y attachments/; no incluye credenciales ni la clave de cifrado. Para recuperar un ZIP de DraftAI, abre **Perfil → Almacenamiento → Importar copia local**. Los apuntes se añaden al perfil activo.
 
 ## Certificado público de beta 4
 Añadir esta SHA-1 en Firebase → Configuración del proyecto → Tus apps → DraftAI Android → Huellas digitales SHA. Luego descargar el `google-services.json` actualizado y reemplazar `android/app/google-services.json` antes de compilar para habilitar Google Sign-In con esta firma.
@@ -39,7 +39,7 @@ SHA-1: `BA:91:5F:8D:C3:A4:5F:5C:A6:FD:39:BD:90:5C:10:03:7A:1D:80:3B`
 
 SHA-256: `D3:4C:2B:F5:EF:AA:9A:5D:D3:AC:43:D4:4C:0B:FD:CA:C2:4F:DF:D1:C5:34:62:1B:10:2B:32:43:EB:71:5F:94`
 
-### Certificado de las betas 5, 6 y 7 y de versiones anteriores a beta 4
+### Certificado de las betas 5 a 8 y de versiones anteriores a beta 4
 
 SHA-1: `57:6E:26:AB:21:54:B1:E6:BF:6F:0E:B1:6E:D9:28:5E:5C:1A:26:6E`
 

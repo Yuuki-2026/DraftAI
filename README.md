@@ -4,14 +4,15 @@ Apuntes con texto, imágenes y archivos, organizados en carpetas. Edita con form
 
 **Versión en pruebas; puede contener errores.** Android 8.0 o superior.
 
-[Descargar beta 7 para Android](https://github.com/Yuuki-2026/DraftAI/releases/tag/v0.2.3-beta.7)
+[Descargar beta 8 para Android](https://github.com/Yuuki-2026/DraftAI/releases/tag/v0.2.3-beta.8)
 
-**Instalación.** Puedes instalar la beta 7 sobre la beta 6 o la beta 5 y conservar tus apuntes. La beta 4 tiene otra firma y requiere una instalación limpia. Desinstalar la beta 4 borra sus apuntes locales.
+**Instalación.** Puedes instalar la beta 8 sobre las betas 5, 6 y 7 y conservar tus apuntes. La beta 4 tiene otra firma y requiere una instalación limpia. Desinstalar la beta 4 borra sus apuntes locales.
 
 - Guardado manual con aviso al salir.
 - Temas con fecha y selección de contenido para resúmenes.
 - Mejora de texto y organización de fuentes con IA.
-- Notas cifradas en el dispositivo.
+- Etiquetas por apunte y filtros rápidos en Inicio.
+- Notas cifradas en el dispositivo y recuperación de copias ZIP.
 
 Google inicia sesión con Firebase Authentication. Cada cuenta y el perfil Invitado usan una bóveda cifrada local independiente. Al entrar con Google, puedes trasladar los apuntes de Invitado tras confirmar; se verifica la copia antes de retirar el original. Las notas todavía no se sincronizan con la nube y permanecen en este teléfono. La app empieza vacía; Perfil → Biblioteca de prueba permite cargar ejemplos opcionales.
 
