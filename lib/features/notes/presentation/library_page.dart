@@ -1378,7 +1378,7 @@ Future<void> newNoteMenu(BuildContext context, WidgetRef ref) async {
       ),
       PanelAction(
         'camera',
-        'Capturar fotografías',
+        'Tomar una foto',
         'Usar la cámara del dispositivo',
         Icons.camera_alt_outlined,
       ),

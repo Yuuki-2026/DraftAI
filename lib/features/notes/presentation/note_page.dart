@@ -10,6 +10,7 @@ import 'package:flutter_quill/flutter_quill.dart' as q;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/presentation/design.dart';
+import '../../capture/domain/capture_batch.dart';
 import '../domain/entities.dart';
 import 'controller.dart';
 import 'media_widgets.dart';
@@ -52,6 +53,7 @@ class _NotePageState extends ConsumerState<NotePage> {
   bool closing = false;
   late List<PickedFile> pendingFiles;
   bool inserting = false;
+  bool _pickingAttachments = false;
   bool aiBusy = false;
   bool reading = false;
   double readingScale = 1;
@@ -307,7 +309,7 @@ class _NotePageState extends ConsumerState<NotePage> {
   }
 
   Future<void> _back() async {
-    if (closing || saving || aiBusy) return;
+    if (closing || saving || aiBusy || inserting) return;
     if (reading) {
       setState(() => reading = false);
       return;
@@ -324,7 +326,7 @@ class _NotePageState extends ConsumerState<NotePage> {
   }
 
   Future<void> _saveAndView() async {
-    if (saving) return;
+    if (saving || inserting) return;
     if (dictating) {
       await ref.read(speechPort).stop();
       dictating = false;
@@ -447,7 +449,7 @@ class _NotePageState extends ConsumerState<NotePage> {
               ),
             if (editing)
               TextButton(
-                onPressed: saving ? null : _saveAndView,
+                onPressed: saving || inserting ? null : _saveAndView,
                 style: TextButton.styleFrom(
                   backgroundColor:
                       Theme.of(context).brightness == Brightness.dark
@@ -1508,15 +1510,78 @@ class _NotePageState extends ConsumerState<NotePage> {
   }
 
   Future<void> _attach(CaptureSource source) async {
+    if (_pickingAttachments || inserting || editor.readOnly) return;
     // Save selection before opening a native picker, which can move focus.
-    final insertion = editor.selection.extentOffset.clamp(
+    final target = editor;
+    final insertion = target.selection.extentOffset.clamp(
       0,
-      editor.document.length - 1,
+      target.document.length - 1,
     );
-    await runAction(context, () async {
-      final files = await ref.read(mediaPort).pick(source);
-      await _insertFiles(files, at: insertion);
-    });
+    _pickingAttachments = true;
+    try {
+      await runAction(context, () async {
+        final media = ref.read(mediaPort);
+        final files = source == CaptureSource.camera
+            ? await _pickNotePhotos(media)
+            : await media.pick(source);
+        if (!mounted || !identical(editor, target) || editor.readOnly) return;
+        await _insertFiles(files, at: insertion);
+      });
+    } finally {
+      _pickingAttachments = false;
+    }
+  }
+
+  Future<List<PickedFile>> _pickNotePhotos(MediaRepository media) async {
+    var photos = <PickedFile>[];
+    while (true) {
+      if (!mounted) return const [];
+      await runAction(context, () async {
+        final photo = await media.pick(CaptureSource.camera);
+        photos = CaptureBatch.add(photos, photo);
+      });
+      if (!mounted || photos.isEmpty) return const [];
+      final takeAnother = await _reviewNotePhotos(photos);
+      if (takeAnother != true) return takeAnother == false ? photos : const [];
+    }
+  }
+
+  Future<bool?> _reviewNotePhotos(List<PickedFile> photos) {
+    final count = photos.length;
+    return showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialog) => AlertDialog(
+        scrollable: true,
+        title: Text(tr(dialog, 'Fotos para el apunte')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.memory(
+              photos.last.bytes,
+              width: 240,
+              height: 160,
+              fit: BoxFit.contain,
+              cacheWidth: 480,
+            ),
+            const SizedBox(height: 8),
+            Text('$count ${tr(dialog, count == 1 ? 'foto' : 'fotos')}'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: CaptureBatch.canAdd(photos)
+                ? () => Navigator.pop(dialog, true)
+                : null,
+            child: Text(tr(dialog, 'Tomar otra foto')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(tr(dialog, 'Insertar')),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _insertFiles(List<PickedFile> files, {int? at}) async {

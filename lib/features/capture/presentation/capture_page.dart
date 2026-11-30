@@ -9,6 +9,7 @@ import '../../notes/domain/entities.dart';
 import '../../notes/domain/ports.dart';
 import '../../notes/presentation/controller.dart';
 import '../../ai/presentation/connection_dialog.dart';
+import '../domain/capture_batch.dart';
 import 'source_review.dart';
 
 class CapturePage extends ConsumerStatefulWidget {
@@ -42,14 +43,8 @@ class _CaptureState extends ConsumerState<CapturePage> {
     setState(() => busy = true);
     await runAction(context, () async {
       final added = await ref.read(mediaPort).pick(source);
-      if (files.length + added.length > 20) {
-        throw const AppFailure('El lote admite hasta 20 fuentes.');
-      }
-      if ([...files, ...added].fold<int>(0, (sum, f) => sum + f.bytes.length) >
-          60 * 1024 * 1024) {
-        throw const AppFailure('Divide el lote: admite hasta 60 MB en total.');
-      }
-      if (mounted) setState(() => files = [...files, ...added]);
+      final batch = CaptureBatch.add(files, added);
+      if (mounted) setState(() => files = batch);
     });
     if (mounted) setState(() => busy = false);
   }
@@ -147,17 +142,25 @@ class _CaptureState extends ConsumerState<CapturePage> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  tr(
-                    context,
-                    files.isEmpty
-                        ? 'Añade una fuente para comenzar'
-                        : 'Fuentes añadidas',
+                Expanded(
+                  child: Text(
+                    tr(
+                      context,
+                      files.isEmpty
+                          ? 'Añade una fuente para comenzar'
+                          : 'Fuentes añadidas',
+                    ),
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  style: Theme.of(context).textTheme.titleMedium,
                 ),
-                if (files.isNotEmpty)
-                  Pill('${files.length} ${tr(context, 'elementos')}'),
+                if (files.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Pill(
+                      '${files.length} ${tr(context, files.length == 1 ? 'elemento' : 'elementos')}',
+                    ),
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 16),
@@ -300,13 +303,30 @@ class _CaptureState extends ConsumerState<CapturePage> {
               spacing: 8,
               runSpacing: 8,
               children: [
+                if (widget.source == CaptureSource.camera)
+                  OutlinedButton.icon(
+                    onPressed: busy || !CaptureBatch.canAdd(files)
+                        ? null
+                        : () => _pick(CaptureSource.camera),
+                    icon: const Icon(Icons.camera_alt_outlined),
+                    label: Text(
+                      tr(
+                        context,
+                        files.isEmpty ? 'Tomar una foto' : 'Tomar otra foto',
+                      ),
+                    ),
+                  ),
                 OutlinedButton.icon(
                   onPressed: busy ? null : () => _pick(CaptureSource.gallery),
                   icon: const Icon(Icons.add_photo_alternate_outlined),
                   label: Text(
                     tr(
                       context,
-                      files.isEmpty ? 'Elegir imágenes' : 'Añadir otra',
+                      files.isEmpty
+                          ? 'Elegir imágenes'
+                          : widget.source == CaptureSource.camera
+                          ? 'Añadir de la galería'
+                          : 'Añadir otra',
                     ),
                   ),
                 ),
