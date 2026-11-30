@@ -42,11 +42,17 @@ class _CaptureState extends ConsumerState<CapturePage> {
     if (busy) return;
     setState(() => busy = true);
     await runAction(context, () async {
-      final added = await ref.read(mediaPort).pick(source);
-      final batch = CaptureBatch.add(files, added);
-      if (mounted) setState(() => files = batch);
+      await _appendFiles(source);
     });
     if (mounted) setState(() => busy = false);
+  }
+
+  Future<List<PickedFile>> _appendFiles(CaptureSource source) async {
+    final added = await ref.read(mediaPort).pick(source);
+    if (!mounted || added.isEmpty) return const [];
+    final batch = CaptureBatch.add(files, added);
+    setState(() => files = batch);
+    return added;
   }
 
   Future<void> _analyze() async {
@@ -97,22 +103,35 @@ class _CaptureState extends ConsumerState<CapturePage> {
 
   Future<void> _manual() async {
     final lib = ref.read(libraryProvider).value ?? const Library([], [], []);
-    final drafts = files
-        .map(
-          (file) => manualDrafts.putIfAbsent(
-            file,
-            () => SourceDraft.manual(file, lib),
-          ),
-        )
-        .toList();
-    await _review(drafts, manual: true);
+    SourceDraft draftFor(PickedFile file) =>
+        manualDrafts.putIfAbsent(file, () => SourceDraft.manual(file, lib));
+    final drafts = files.map(draftFor).toList();
+    await _review(
+      drafts,
+      manual: true,
+      onAddPhotos: () async {
+        final added = await _appendFiles(CaptureSource.gallery);
+        if (!mounted) return const [];
+        final newDrafts = added.map(draftFor).toList();
+        drafts.addAll(newDrafts);
+        return newDrafts;
+      },
+    );
   }
 
-  Future<void> _review(List<SourceDraft> drafts, {bool manual = false}) async {
+  Future<void> _review(
+    List<SourceDraft> drafts, {
+    bool manual = false,
+    Future<List<SourceDraft>> Function()? onAddPhotos,
+  }) async {
     await Navigator.push(
       context,
       MaterialPageRoute<void>(
-        builder: (_) => SourceReviewPage(manual: manual, drafts: drafts),
+        builder: (_) => SourceReviewPage(
+          manual: manual,
+          drafts: drafts,
+          onAddPhotos: onAddPhotos,
+        ),
       ),
     );
     if (!mounted) return;

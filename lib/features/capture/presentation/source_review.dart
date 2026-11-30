@@ -253,10 +253,12 @@ class _AnalysisState extends ConsumerState<SourceAnalysisPage> {
 class SourceReviewPage extends ConsumerStatefulWidget {
   final List<SourceDraft> drafts;
   final bool manual;
+  final Future<List<SourceDraft>> Function()? onAddPhotos;
   const SourceReviewPage({
     super.key,
     required this.drafts,
     this.manual = false,
+    this.onAddPhotos,
   });
   @override
   ConsumerState<SourceReviewPage> createState() => _ReviewState();
@@ -548,6 +550,7 @@ class _ReviewState extends ConsumerState<SourceReviewPage> {
     if (widget.manual)
       return DestinationPicker(
         drafts: widget.drafts,
+        onAddPhotos: widget.onAddPhotos,
         onComplete: (values) async {
           for (var i = 0; i < values.length; i++) {
             widget.drafts[i].apply(values[i]);

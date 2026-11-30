@@ -507,6 +507,8 @@ const extraEnglish = <String, String>{
   'Tomar una foto': 'Take a photo',
   'Tomar otra foto': 'Take another photo',
   'Añadir de la galería': 'Add from gallery',
+  'Añadir fotos': 'Add photos',
+  'Añadiendo fotos…': 'Adding photos…',
   'Fotos para el apunte': 'Photos for the note',
   'foto': 'photo',
   'fotos': 'photos',

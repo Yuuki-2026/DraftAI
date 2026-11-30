@@ -22,7 +22,16 @@ final _photoBytes = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAACgAAAAYCAIAAAAH5iiXAAAAKElEQVR4nGMIKJgwIIhh1OJRi0ctHrV41OJRi4ePxQBOHew9RmApdgAAAABJRU5ErkJggg==',
 );
 
-class _Camera extends Fake implements MediaRepository {
+abstract class _PhotoMedia extends Fake implements MediaRepository {
+  @override
+  Future<Attachment> store(PickedFile file) async =>
+      Attachment(file.name, file.name, file.mime);
+
+  @override
+  Future<Uint8List> read(Attachment attachment) async => _photoBytes;
+}
+
+class _Camera extends _PhotoMedia {
   final requests = <CaptureSource>[];
   int shots = 0;
 
@@ -33,19 +42,30 @@ class _Camera extends Fake implements MediaRepository {
     shots++;
     return [PickedFile('foto-$shots.png', 'image/png', _photoBytes)];
   }
+}
+
+class _Gallery extends _PhotoMedia {
+  final requests = <CaptureSource>[];
 
   @override
-  Future<Attachment> store(PickedFile file) async =>
-      Attachment(file.name, file.name, file.mime);
-
-  @override
-  Future<Uint8List> read(Attachment attachment) async => _photoBytes;
+  Future<List<PickedFile>> pick(CaptureSource source) async {
+    requests.add(source);
+    return [
+      for (final index in switch (requests.length) {
+        1 => [1, 2],
+        2 => [3],
+        _ => <int>[],
+      })
+        PickedFile('foto-$index.png', 'image/png', _photoBytes),
+    ];
+  }
 }
 
 Future<MemoryNotes> _open(
   WidgetTester tester,
-  _Camera camera, {
+  MediaRepository media, {
   required bool noteEditor,
+  CaptureSource source = CaptureSource.camera,
 }) async {
   tester.view.physicalSize = const Size(400, 980);
   tester.view.devicePixelRatio = 1;
@@ -69,7 +89,7 @@ Future<MemoryNotes> _open(
     ProviderScope(
       overrides: [
         notesPort.overrideWithValue(notes),
-        mediaPort.overrideWithValue(camera),
+        mediaPort.overrideWithValue(media),
         identityPort.overrideWithValue(IdentityStub()),
         profileVaultPort.overrideWithValue(MemoryProfiles()),
         idPort.overrideWithValue(newId),
@@ -87,7 +107,7 @@ Future<MemoryNotes> _open(
         ],
         home: noteEditor
             ? NotePage(note: note, edit: true)
-            : const CapturePage(source: CaptureSource.camera),
+            : CapturePage(source: source),
       ),
     ),
   );
@@ -139,6 +159,74 @@ void main() {
       CaptureSource.gallery,
     ]);
     expect(find.text('Hazlo tú'), findsOneWidget);
+  });
+
+  testWidgets('la galería añade fotos pendientes sin perder los destinos', (
+    tester,
+  ) async {
+    final gallery = _Gallery();
+    final notes = await _open(
+      tester,
+      gallery,
+      noteEditor: false,
+      source: CaptureSource.gallery,
+    );
+    final other = notes.notes['n']!.copyWith(
+      id: 'other',
+      title: 'Segundo apunte',
+    );
+    await notes.save(other);
+    await tester.pumpAndSettle();
+
+    Future<void> tap(String text) => _tap(tester, find.text(text));
+    Future<void> chooseNote(String title) async {
+      await tap('Clases');
+      await tap('Continuar al paso 2');
+      await tap(title);
+      await tap('Continuar al paso 3');
+    }
+
+    final manual = find.text('Hazlo tú');
+    await tester.scrollUntilVisible(
+      manual,
+      180,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await _tap(tester, manual);
+    await chooseNote('Apunte');
+    await tap('Siguiente fuente');
+    await chooseNote('Segundo apunte');
+    expect(find.text('Guardar lote'), findsOneWidget);
+
+    await tap('Añadir fotos');
+    expect(find.text('2 / 3'), findsOneWidget);
+    expect(find.text('Segundo apunte'), findsOneWidget);
+    expect(find.text('Siguiente fuente'), findsOneWidget);
+    await tap('Añadir fotos');
+    expect(find.text('2 / 3'), findsOneWidget);
+
+    await tap('Siguiente fuente');
+    expect(find.text('3 / 3'), findsOneWidget);
+    await chooseNote('Apunte');
+    await tap('Guardar lote');
+
+    expect(notes.notes['n']!.attachments.map((a) => a.name), [
+      'foto-1.png',
+      'foto-3.png',
+    ]);
+    expect(notes.notes['other']!.attachments.map((a) => a.name), [
+      'foto-2.png',
+    ]);
+    expect(gallery.requests, List.filled(3, CaptureSource.gallery));
+
+    Navigator.of(tester.element(find.byType(NotePage))).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Añade una fuente para comenzar'), findsOneWidget);
   });
 
   testWidgets(

@@ -12,11 +12,13 @@ class DestinationPicker extends ConsumerStatefulWidget {
   final List<SourceDraft> drafts;
   final bool reviewOnly;
   final Future<void> Function(List<SourceDraft>) onComplete;
+  final Future<List<SourceDraft>> Function()? onAddPhotos;
   const DestinationPicker({
     super.key,
     required this.drafts,
     required this.onComplete,
     this.reviewOnly = false,
+    this.onAddPhotos,
   });
   @override
   ConsumerState<DestinationPicker> createState() => _DestinationState();
@@ -27,7 +29,9 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
   final search = TextEditingController();
   int index = 0, step = 0;
   final reviewed = <int>{};
-  bool busy = false, voice = false, createFolder = false;
+  bool voice = false, createFolder = false;
+  bool _saving = false, _addingPhotos = false;
+  bool get busy => _saving || _addingPhotos;
   SourceDraft get current => drafts[index];
   @override
   void initState() {
@@ -59,6 +63,7 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
   }
 
   void move(int value) {
+    if (busy) return;
     setState(() {
       index = value;
       step = 0;
@@ -68,13 +73,29 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
   }
 
   void rotate(int direction) {
-    if (drafts.length < 2) return;
+    if (busy || drafts.length < 2) return;
     setState(() {
       index = (index + direction + drafts.length) % drafts.length;
       step = 0;
       search.clear();
       createFolder = false;
     });
+  }
+
+  Future<void> _addPhotos() async {
+    final addPhotos = widget.onAddPhotos;
+    if (busy || addPhotos == null) return;
+    setState(() => _addingPhotos = true);
+    try {
+      await runAction(context, () async {
+        final added = await addPhotos();
+        if (mounted && added.isNotEmpty) {
+          setState(() => drafts.addAll(added.map(SourceDraft.clone)));
+        }
+      });
+    } finally {
+      if (mounted) setState(() => _addingPhotos = false);
+    }
   }
 
   Future<void> dictate() async {
@@ -144,11 +165,11 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
       move(nextIndex);
       return;
     }
-    setState(() => busy = true);
+    setState(() => _saving = true);
     try {
       await widget.onComplete(drafts);
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -274,8 +295,10 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
                     child: Text(
                       tr(
                         context,
-                        busy
+                        _saving
                             ? 'Guardando…'
+                            : _addingPhotos
+                            ? 'Añadiendo fotos…'
                             : step < 2
                             ? 'Continuar al paso ' + (step + 2).toString()
                             : _nextUnreviewedIndex != null
@@ -379,6 +402,17 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
                     ],
                   ),
                 ),
+                if (!widget.reviewOnly && widget.onAddPhotos != null) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: busy ? null : _addPhotos,
+                    icon: const Icon(
+                      Icons.add_photo_alternate_outlined,
+                      size: 18,
+                    ),
+                    label: Text(tr(context, 'Añadir fotos')),
+                  ),
+                ],
                 const SizedBox(height: 22),
                 Row(
                   children: [
