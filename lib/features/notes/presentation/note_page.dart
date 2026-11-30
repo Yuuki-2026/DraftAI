@@ -2023,8 +2023,8 @@ Future<void> exportMenu(
   final format = await showActionPanel<ExportFormat>(
     context,
     title: tr(context, 'Exportar como:'),
-    caption: 'ACCIÓN RÁPIDA',
     choice: true,
+    compactHeader: true,
     actions: const [
       PanelAction(
         ExportFormat.pdf,

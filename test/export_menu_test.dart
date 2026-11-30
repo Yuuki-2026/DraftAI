@@ -42,11 +42,38 @@ void main() {
       );
 
       final spanish = language == 'es';
+      final open = find.text('Abrir exportación');
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      final sheet = find.byType(BottomSheet);
+      final title = find.text(spanish ? 'Exportar como:' : 'Export as:');
+      expect(title, findsOneWidget);
+      expect(
+        find.text(spanish ? 'ACCIÓN RÁPIDA' : 'QUICK ACTION'),
+        findsNothing,
+      );
+      expect(
+        tester.getTopLeft(title).dy - tester.getTopLeft(sheet).dy,
+        lessThan(48),
+      );
+      for (final extension in ['.pdf', '.docx', '.txt', '.md']) {
+        expect(find.text(extension), findsOneWidget);
+      }
+      await tester.tap(find.byTooltip(spanish ? 'Cerrar' : 'Close'));
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(spanish ? 'Cancelar' : 'Cancel'));
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+
       for (final (extension, other, format) in [
         ('.txt', '.md', ExportFormat.text),
         ('.md', '.txt', ExportFormat.markdown),
       ]) {
-        await tester.tap(find.text('Abrir exportación'));
+        await tester.tap(open);
         await tester.pumpAndSettle();
         await tester.tap(find.text(extension));
         await tester.pumpAndSettle();

@@ -22,6 +22,7 @@ Future<T?> showActionPanel<T>(
   required List<PanelAction<T>> actions,
   String? caption,
   bool choice = false,
+  bool compactHeader = false,
 }) {
   final dark = Theme.of(context).brightness == Brightness.dark;
   final panelColor = dark ? const Color(0xFF2B2B2B) : const Color(0xFFF1F1F1);
@@ -30,7 +31,7 @@ Future<T?> showActionPanel<T>(
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
-    showDragHandle: choice,
+    showDragHandle: choice && !compactHeader,
     backgroundColor: panelColor,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
@@ -48,6 +49,21 @@ Future<T?> showActionPanel<T>(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (compactHeader)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Center(
+                    child: Container(
+                      width: 42,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Theme.of(c).colorScheme.onSurfaceVariant
+                            .withValues(alpha: .5),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                  ),
+                ),
               if (caption != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),

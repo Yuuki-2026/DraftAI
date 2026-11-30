@@ -6,7 +6,6 @@ String tr(BuildContext context, String es) =>
     : es;
 const english = <String, String>{
   "ACCIONES · APUNTE": "ACTIONS · NOTE",
-  "ACCIÓN RÁPIDA": "QUICK ACTION",
   "Exportar como:": "Export as:",
   "Mover a eliminados": "Move to trash",
   "Cambiar el título del apunte": "Change the note title",
