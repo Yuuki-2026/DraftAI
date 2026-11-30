@@ -15,6 +15,7 @@ import '../domain/entities.dart';
 import 'controller.dart';
 import 'media_widgets.dart';
 import 'note_format_bar.dart';
+import 'note_formula_dialog.dart';
 import 'rich_ai_text.dart';
 import 'note_reader.dart';
 import 'note_tags_editor.dart';
@@ -1382,63 +1383,11 @@ class _NotePageState extends ConsumerState<NotePage> {
   }
 
   Future<void> _formula() async {
-    var input = '';
     final selection = editor.selection;
     _dismissEditorKeyboard();
     final value = await showDialog<String>(
       context: context,
-      builder: (c) => StatefulBuilder(
-        builder: (c, setDialogState) {
-          final preview = input.trim().isEmpty
-              ? ''
-              : noteMathPattern.hasMatch(input)
-              ? input
-              : r'\(' + input + r'\)';
-          return AlertDialog(
-            title: Text(tr(c, 'Fórmula')),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  onChanged: (value) => setDialogState(() => input = value),
-                  autofocus: true,
-                  minLines: 1,
-                  maxLines: 4,
-                  decoration: InputDecoration(
-                    hintText: r'\frac{a}{b} = \sqrt{x}',
-                    helperText: tr(
-                      c,
-                      'La fórmula se verá renderizada al guardar el apunte.',
-                    ),
-                  ),
-                ),
-                if (preview.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Surface(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: NoteMathText(preview),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(c),
-                child: Text(tr(c, 'Cancelar')),
-              ),
-              FilledButton(
-                onPressed: input.trim().isEmpty
-                    ? null
-                    : () => Navigator.pop(c, input.trim()),
-                child: Text(tr(c, 'Insertar')),
-              ),
-            ],
-          );
-        },
-      ),
+      builder: (_) => const NoteFormulaDialog(),
     );
     if (value == null || value.isEmpty || !mounted) return;
     final start = selection.start.clamp(0, editor.document.length - 1);

@@ -251,6 +251,9 @@ const english = <String, String>{
   'Tipos': 'Styles',
   'Tipos y formato': 'Styles and formatting',
   'Fórmula': 'Formula',
+  'Fracción': 'Fraction',
+  'Raíz': 'Square root',
+  'Potencia': 'Power',
   'No se pudo leer la imagen del portapapeles.':
       'Could not read the clipboard image.',
   'La imagen del portapapeles debe ser PNG, JPEG o WebP.':

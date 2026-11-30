@@ -272,6 +272,72 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
   });
+  testWidgets(
+    'las plantillas editables y la vista previa caben con el teclado',
+    (tester) async {
+      final repo = await openEditor(tester);
+      await tester.tap(find.byTooltip('Fórmula'));
+      await tester.pumpAndSettle();
+      final dialog = find.byType(AlertDialog);
+      final field = find.descendant(
+        of: dialog,
+        matching: find.byType(TextField),
+      );
+      final input = tester.widget<TextField>(field).controller!;
+      for (final (label, source) in [
+        ('Fracción', r'\frac{a}{b}'),
+        ('Raíz', r'\sqrt{x}'),
+        ('Potencia', r'x^{2}'),
+        ('Fracción', r'\frac{a}{b}'),
+      ]) {
+        await tester.tap(find.widgetWithText(ActionChip, label));
+        await tester.pumpAndSettle();
+        expect(input.text, source);
+        expect(input.selection.textInside(input.text), source);
+      }
+      final math = find.byType(Math);
+      expect(tester.widget<Math>(math).textStyle?.fontSize, 22);
+      expect(tester.widget<Math>(math).parseError, isNull);
+      expect(repo.notes['n']!.plainText, 'Base');
+
+      tester.view.physicalSize = const Size(340, 600);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      const edited = r'\frac{3}{4}';
+      await tester.enterText(field, List.filled(16, edited).join(' + '));
+      await tester.pumpAndSettle();
+      final horizontal = find.ancestor(
+        of: math,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.right,
+        ),
+      );
+      await tester.ensureVisible(horizontal);
+      await tester.pumpAndSettle();
+      final position = tester.state<ScrollableState>(horizontal).position;
+      expect(position.maxScrollExtent, greaterThan(0));
+      await tester.drag(horizontal, const Offset(-80, 0));
+      await tester.pumpAndSettle();
+      expect(position.pixels, greaterThan(0));
+
+      await tester.enterText(field, edited);
+      await tester.pumpAndSettle();
+      final insert = find.widgetWithText(FilledButton, 'Insertar');
+      expect(insert.hitTestable(), findsOneWidget);
+      await tester.tap(insert);
+      tester.view.resetViewInsets();
+      tester.view.physicalSize = const Size(500, 1100);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Guardar'));
+      await tester.pumpAndSettle();
+      expect(repo.notes['n']!.plainText, contains(r'\(\frac{3}{4}\)'));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('la fórmula de varias líneas se renderiza después de guardar', (
     tester,
   ) async {
@@ -299,7 +365,9 @@ void main() {
       tex,
     );
     await tester.pumpAndSettle();
-    expect(tester.widget<Math>(find.byType(Math)).parseError, isNull);
+    final preview = tester.widget<Math>(find.byType(Math));
+    expect(preview.parseError, isNull);
+    expect(preview.textStyle?.fontSize, 22);
     await tester.tap(find.text('Insertar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Guardar'));
@@ -308,7 +376,9 @@ void main() {
 
     await tester.tap(find.byTooltip('Lectura'));
     await tester.pumpAndSettle();
-    expect(tester.widget<Math>(find.byType(Math)).parseError, isNull);
+    final rendered = tester.widget<Math>(find.byType(Math));
+    expect(rendered.parseError, isNull);
+    expect(rendered.textStyle?.fontSize, 18);
     expect(find.text('Base\uFFFC', findRichText: true), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());

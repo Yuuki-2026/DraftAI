@@ -11,6 +11,7 @@ final noteMathPattern = RegExp(
 );
 
 const _maxTexLength = 1500;
+const _readerFormulaScale = 1.2;
 final _lineBreak = RegExp('\n');
 
 /// TeX display never changes the editor's offsets or original source.
@@ -28,8 +29,9 @@ class NoteMathText extends StatelessWidget {
   static List<InlineSpan> _styledSpans(
     BuildContext context,
     List<TextSpan> runs,
-    TextStyle base,
-  ) {
+    TextStyle base, {
+    double formulaScale = 1,
+  }) {
     // Find complete formulas before splitting the text back into styled runs.
     final text = runs.map((run) => run.text!).join();
     final matches = noteMathPattern.allMatches(text).iterator;
@@ -82,6 +84,7 @@ class NoteMathText extends StatelessWidget {
           display: match[1] != null || match[2] != null,
           style: style,
           source: source,
+          formulaScale: formulaScale,
         ),
       );
     } while (matches.moveNext());
@@ -95,6 +98,7 @@ class NoteMathText extends StatelessWidget {
     required bool display,
     required TextStyle style,
     required List<TextSpan> source,
+    required double formulaScale,
   }) => WidgetSpan(
     alignment: PlaceholderAlignment.middle,
     child: ConstrainedBox(
@@ -108,7 +112,12 @@ class NoteMathText extends StatelessWidget {
           child: Math.tex(
             tex,
             mathStyle: display ? MathStyle.display : MathStyle.text,
-            textStyle: style.copyWith(height: 1.2),
+            textStyle: style.copyWith(
+              fontSize: style.fontSize == null
+                  ? null
+                  : style.fontSize! * formulaScale,
+              height: 1.2,
+            ),
             onErrorFallback: (_) =>
                 Text.rich(TextSpan(style: style, children: source)),
           ),
@@ -262,7 +271,12 @@ class NoteReader extends StatelessWidget {
       Widget textBlock() => Text.rich(
         TextSpan(
           style: base,
-          children: NoteMathText._styledSpans(context, spans, base),
+          children: NoteMathText._styledSpans(
+            context,
+            spans,
+            base,
+            formulaScale: _readerFormulaScale,
+          ),
         ),
         textAlign: textAlign,
       );
