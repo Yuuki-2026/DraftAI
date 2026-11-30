@@ -119,7 +119,7 @@ void main() {
   }
 
   testWidgets(
-    'al insertar desde Tipos, la tabla queda visible y se puede guardar',
+    'la barra es el único acceso y la tabla insertada se puede guardar',
     (tester) async {
       final repo = await _openEditor(tester, const Size(390, 812));
       final editor = tester
@@ -131,12 +131,23 @@ void main() {
       );
       await tester.tap(find.text('Tipos'));
       await tester.pumpAndSettle();
-      final action = find.widgetWithText(OutlinedButton, 'Insertar tabla');
-      await tester.ensureVisible(action);
-      await tester.tap(action);
+      expect(find.text('Tipos y formato'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Insertar tabla'),
+        ),
+        findsNothing,
+      );
+      await tester.tap(find.byTooltip('Cerrar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tipos y formato', skipOffstage: false), findsNothing);
+
+      final insertTable = find.byTooltip('Insertar tabla');
+      expect(insertTable, findsOneWidget);
+      await tester.tap(insertTable);
       await tester.pumpAndSettle();
       expect(_dialog, findsOneWidget);
-      expect(find.text('Tipos y formato', skipOffstage: false), findsNothing);
 
       await tester.enterText(_cell(0, 0), 'Matemáticas');
       await tester.tap(_insert);

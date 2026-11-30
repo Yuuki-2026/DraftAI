@@ -1073,7 +1073,7 @@ class _NotePageState extends ConsumerState<NotePage> {
 
   Future<void> _types() async {
     _dismissEditorKeyboard();
-    final insertTable = await showModalBottomSheet<bool>(
+    await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       builder: (c) => SafeArea(
@@ -1130,20 +1130,12 @@ class _NotePageState extends ConsumerState<NotePage> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.pop(c, true),
-                  icon: const Icon(Icons.table_chart_outlined),
-                  label: Text(tr(c, 'Insertar tabla')),
-                ),
-                const SizedBox(height: 12),
               ],
             ),
           ),
         ),
       ),
     );
-    if (insertTable == true && mounted) await _insertTable();
   }
 
   Future<List<List<String>>?> _tableDialog({
