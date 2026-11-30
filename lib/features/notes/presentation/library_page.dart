@@ -15,6 +15,7 @@ import '../domain/use_cases.dart';
 import '../domain/ports.dart';
 import 'controller.dart';
 import 'note_page.dart';
+import 'trash_age.dart';
 import '../../capture/presentation/capture_page.dart';
 import '../../settings/presentation/settings_pages.dart';
 import '../../ai/presentation/ai_pages.dart';
@@ -277,7 +278,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                     ? _home(lib)
                     : tab == 2
                     ? _all(lib)
-                    : _trash(lib),
+                    : _trash(lib, DateTime.now()),
                 error: (e, _) => Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
@@ -802,7 +803,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     );
   }
 
-  Widget _trash(Library lib) => ResponsiveBody(
+  Widget _trash(Library lib, DateTime now) => ResponsiveBody(
     child: ListView(
       children: [
         const SizedBox(height: 16),
@@ -897,11 +898,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
               ),
             ),
             itemBuilder: (c, i) {
-              final n = lib.trash[i],
-                  age = DateTime.now()
-                      .difference(n.deletedAt!)
-                      .inDays
-                      .clamp(0, 9999);
+              final n = lib.trash[i];
               return GestureDetector(
                 onLongPress: () => setState(() {
                   trashMode = true;
@@ -917,28 +914,20 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: Theme.of(c).dividerColor,
-                              ),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Icon(
-                              trashMode
-                                  ? (selectedIds.contains(n.id)
-                                        ? Icons.check_box
-                                        : Icons.check_box_outline_blank)
-                                  : Icons.description_outlined,
-                              size: 17,
-                            ),
-                          ),
-                          const Spacer(),
-                          Pill('$age d'),
-                        ],
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: Theme.of(c).dividerColor),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Icon(
+                          trashMode
+                              ? (selectedIds.contains(n.id)
+                                    ? Icons.check_box
+                                    : Icons.check_box_outline_blank)
+                              : Icons.description_outlined,
+                          size: 17,
+                        ),
                       ),
                       const SizedBox(height: 10),
                       Text(
@@ -961,9 +950,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                       Row(
                         children: [
                           Expanded(
-                            child: Meta(
-                              tr(c, 'Hace') + ' $age ' + tr(c, 'días'),
-                            ),
+                            child: Meta(trashAgeLabel(c, n.deletedAt!, now)),
                           ),
                           IconButton(
                             tooltip: tr(c, 'Eliminar definitivamente'),
