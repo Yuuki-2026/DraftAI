@@ -166,8 +166,16 @@ const english = <String, String>{
   "Hazlo tú": "Do it yourself",
   "Lectura, resumen interno y destino sugerido por fuente":
       "Read, summarize and suggest a destination for each source",
-  "Elige carpeta y apunte para cada archivo":
-      "Choose a folder and note for each file",
+  'Elige carpeta y apunte.': 'Choose a folder and a note.',
+  'Elige carpeta y apunte por archivo o para todo el lote.':
+      'Choose a folder and note for each file or for the whole batch.',
+  'Escribe el título para continuar.': 'Enter the note title to continue.',
+  'Esta carpeta aún no tiene apuntes.': 'This folder has no notes yet.',
+  'No hay apuntes que coincidan con la búsqueda.':
+      'No notes match your search.',
+  'Al guardar, se creará el apunte indicado.': 'Saving will create this note.',
+  'Al guardar, el contenido se añadirá al apunte existente.':
+      'Saving will add the content to the existing note.',
   "Déjalo a la IA · Analizando": "AI · Analyzing",
   "PASO 1 DE 2 · ANALIZANDO": "STEP 1 OF 2 · ANALYZING",
   "Leyendo contenido y buscando destinos por nombre":

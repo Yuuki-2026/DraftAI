@@ -277,7 +277,12 @@ class _CaptureState extends ConsumerState<CapturePage> {
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 subtitle: Text(
-                  tr(context, 'Elige carpeta y apunte para cada archivo'),
+                  tr(
+                    context,
+                    files.length > 1
+                        ? 'Elige carpeta y apunte por archivo o para todo el lote.'
+                        : 'Elige carpeta y apunte.',
+                  ),
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: busy || files.isEmpty ? null : _manual,

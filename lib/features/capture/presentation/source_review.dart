@@ -304,18 +304,11 @@ class _ReviewState extends ConsumerState<SourceReviewPage> {
       for (final d in chosen) {
         final lib =
             ref.read(libraryProvider).value ?? const Library([], [], []);
-        var folderId = d.folderId;
+        var folderId = d.resolveDestinationFolderId(lib);
         if (folderId == null) {
-          final name = d.folderName.trim().isEmpty
-              ? 'Mis apuntes'
-              : d.folderName.trim();
+          final name = d.destinationFolderName;
           final nameKey = FolderNames.key(name);
-          folderId =
-              lib.folders
-                  .where((f) => FolderNames.key(f.name) == nameKey)
-                  .firstOrNull
-                  ?.id ??
-              folderCache[nameKey];
+          folderId = folderCache[nameKey];
           if (folderId == null) {
             final f = Folder(ctrl.newId(), name, 0xFFFFFFFF);
             await ctrl.folder(f);
@@ -323,20 +316,10 @@ class _ReviewState extends ConsumerState<SourceReviewPage> {
             folderCache[nameKey] = f.id;
           }
         }
-        final targetTitle = d.noteTitle.trim().isEmpty
-            ? 'Nuevo apunte'
-            : d.noteTitle.trim();
+        final targetTitle = d.destinationNoteTitle;
         final key = d.noteId ?? '$folderId:${targetTitle.toLowerCase()}';
         var note =
-            noteCache[key] ??
-            lib.active
-                .where(
-                  (n) => d.noteId != null
-                      ? n.id == d.noteId
-                      : n.folderId == folderId &&
-                            n.title.toLowerCase() == targetTitle.toLowerCase(),
-                )
-                .firstOrNull;
+            noteCache[key] ?? d.findDestinationNote(lib.active, folderId);
         note ??= Note(
           id: ctrl.newId(),
           folderId: folderId,

@@ -210,19 +210,19 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
     final folders = lib.folders
         .where((f) => norm(f.name).contains(query))
         .toList();
-    final notes = lib.active
-        .where(
-          (n) =>
-              n.folderId == d.folderId &&
-              norm(n.title + ' ' + n.topic).contains(query),
-        )
+    final activeNotes = lib.active;
+    final folderNotes = activeNotes.where((n) => n.folderId == d.folderId);
+    final notes = folderNotes
+        .where((n) => norm(n.title + ' ' + n.topic).contains(query))
         .toList();
+    final folderId = step == 2 ? d.resolveDestinationFolderId(lib) : d.folderId;
     final folder =
-        lib.folders.where((f) => f.id == d.folderId).firstOrNull?.name ??
-        d.folderName;
-    final note =
-        lib.active.where((n) => n.id == d.noteId).firstOrNull?.title ??
-        d.noteTitle;
+        lib.folders.where((f) => f.id == folderId).firstOrNull?.name ??
+        d.destinationFolderName;
+    final existingNote = step == 2
+        ? d.findDestinationNote(activeNotes, folderId)
+        : null;
+    final note = existingNote?.title ?? d.destinationNoteTitle;
     return PopScope(
       canPop: !busy && step == 0,
       onPopInvokedWithResult: (didPop, _) {
@@ -415,7 +415,11 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
                         ? 'Asigna una carpeta para organizar tus apuntes.'
                         : step == 1
                         ? 'Elige un apunte existente o crea uno nuevo.'
-                        : 'Confirma antes de guardar.',
+                        : widget.reviewOnly
+                        ? 'Confirma antes de guardar.'
+                        : existingNote == null
+                        ? 'Al guardar, se creará el apunte indicado.'
+                        : 'Al guardar, el contenido se añadirá al apunte existente.',
                   ),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
@@ -522,7 +526,16 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
                   if (notes.isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(12),
-                      child: Text(tr(context, 'Sin resultados')),
+                      child: Text(
+                        tr(
+                          context,
+                          d.folderId == null
+                              ? 'Escribe el título para continuar.'
+                              : folderNotes.isEmpty
+                              ? 'Esta carpeta aún no tiene apuntes.'
+                              : 'No hay apuntes que coincidan con la búsqueda.',
+                        ),
+                      ),
                     ),
                   OutlinedButton.icon(
                     onPressed: () => setState(() => d.noteId = null),

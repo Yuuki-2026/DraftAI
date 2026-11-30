@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../notes/domain/entities.dart';
+import '../../notes/domain/folder_names.dart';
 import '../../notes/domain/ports.dart';
 
 class SourceDraft {
@@ -61,6 +62,36 @@ class SourceDraft {
     text = other.text;
     summary = other.summary;
     include = other.include;
+  }
+
+  String get destinationFolderName =>
+      folderName.trim().isEmpty ? 'Mis apuntes' : folderName.trim();
+
+  String get destinationNoteTitle =>
+      noteTitle.trim().isEmpty ? 'Nuevo apunte' : noteTitle.trim();
+
+  String? resolveDestinationFolderId(Library library) {
+    if (folderId != null) return folderId;
+    final name = FolderNames.key(destinationFolderName);
+    return library.folders
+        .where((folder) => FolderNames.key(folder.name) == name)
+        .firstOrNull
+        ?.id;
+  }
+
+  Note? findDestinationNote(
+    Iterable<Note> activeNotes,
+    String? destinationFolderId,
+  ) {
+    final title = destinationNoteTitle.toLowerCase();
+    return activeNotes
+        .where(
+          (note) => noteId != null
+              ? note.id == noteId
+              : note.folderId == destinationFolderId &&
+                    note.title.toLowerCase() == title,
+        )
+        .firstOrNull;
   }
 
   String get model => proposal?.model ?? '';

@@ -26,6 +26,7 @@ Future<void> _openPicker(
   final repo = MemoryNotes()
     ..folders['physics'] = const Folder('physics', 'Física', 0xffffffff)
     ..folders['math'] = const Folder('math', 'Matemáticas', 0xffffffff)
+    ..folders['empty'] = const Folder('empty', 'Carpeta vacía', 0xffffffff)
     ..notes['motion'] = Note(
       id: 'motion',
       folderId: 'physics',
@@ -140,4 +141,75 @@ void main() {
       ('math', 'algebra'),
     ]);
   });
+
+  testWidgets('distingue búsqueda sin coincidencias y carpeta vacía', (
+    tester,
+  ) async {
+    await _openPicker(tester, count: 1, onComplete: (_) async {});
+    await _tap(tester, 'Física');
+    await _tap(tester, 'Continuar al paso 2');
+
+    final search = find.byWidgetPredicate(
+      (widget) =>
+          widget is TextField && widget.decoration?.hintText == 'Buscar apunte',
+    );
+    await tester.enterText(search, 'Tema inexistente');
+    await tester.pumpAndSettle();
+    expect(
+      find.text('No hay apuntes que coincidan con la búsqueda.'),
+      findsOneWidget,
+    );
+    await tester.enterText(search, '');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Carpeta vacía');
+    await _tap(tester, 'Continuar al paso 2');
+
+    expect(find.text('Esta carpeta aún no tiene apuntes.'), findsOneWidget);
+    expect(
+      find.text('No hay apuntes que coincidan con la búsqueda.'),
+      findsNothing,
+    );
+  });
+
+  testWidgets(
+    'la revisión distingue un título coincidente de un apunte nuevo',
+    (tester) async {
+      await _openPicker(tester, count: 1, onComplete: (_) async {});
+      await tester.scrollUntilVisible(
+        find.text('Agregar nueva carpeta'),
+        180,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await _tap(tester, 'Agregar nueva carpeta');
+      await tester.enterText(find.byKey(const ValueKey('folder-0')), 'física ');
+      await _tap(tester, 'Continuar al paso 2');
+
+      final title = find.byKey(const ValueKey('title-0'));
+      await tester.enterText(title, 'movimiento');
+      await _tap(tester, 'Continuar al paso 3');
+      expect(
+        find.text('Al guardar, el contenido se añadirá al apunte existente.'),
+        findsOneWidget,
+      );
+      expect(find.text('Movimiento'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+      await tester.enterText(title, 'Laboratorio');
+      await _tap(tester, 'Continuar al paso 3');
+      expect(
+        find.text('Al guardar, se creará el apunte indicado.'),
+        findsOneWidget,
+      );
+      expect(find.text('Laboratorio'), findsOneWidget);
+    },
+  );
 }
