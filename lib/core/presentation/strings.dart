@@ -131,6 +131,8 @@ const english = <String, String>{
   "Abrir": "Open",
   "Abrir carpeta": "Open folder",
   "más": "more",
+  "Mostrar menos": "Show less",
+  "Buscar en carpeta": "Search in folder",
   "Cambiar color de carpeta": "Change folder color",
   "Selecciona un color": "Select a color",
   "Sin color": "No color",

@@ -32,6 +32,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   bool folderGridView = false;
   String? _selectedTag;
   final Set<String> selectedIds = <String>{};
+  final Set<String> _expandedFolderNotes = <String>{};
 
   bool get selecting => selectedIds.isNotEmpty;
 
@@ -534,7 +535,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   }
 
   Widget _folder(Folder f, Library lib) {
+    const previewLimit = 6;
     final notes = lib.active.where((n) => n.folderId == f.id).toList();
+    final expanded = _expandedFolderNotes.contains(f.id);
     return Surface(
       padding: EdgeInsets.zero,
       child: ExpansionTile(
@@ -560,54 +563,28 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           ],
         ),
         children: [
-          for (final n in notes.take(6))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: GestureDetector(
-                onLongPress: () => _toggleSelection(n.id),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => selecting
-                            ? _toggleSelection(n.id)
-                            : openPage(context, NotePage(note: n)),
-                        style: OutlinedButton.styleFrom(
-                          alignment: Alignment.centerLeft,
-                          minimumSize: const Size(double.infinity, 44),
-                        ),
-                        icon: Icon(Icons.description_outlined, size: 16),
-                        label: Text(
-                          n.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11),
-                        ),
-                      ),
-                    ),
-                    if (selecting)
-                      IconButton(
-                        tooltip: tr(context, 'Seleccionar apunte'),
-                        visualDensity: VisualDensity.compact,
-                        onPressed: () => _toggleSelection(n.id),
-                        icon: Icon(
-                          selectedIds.contains(n.id)
-                              ? Icons.check_box
-                              : Icons.check_box_outline_blank,
-                          size: 20,
-                        ),
-                      )
-                    else
-                      _noteMenu(n, inTrash: false),
-                  ],
+          for (final note in notes.take(previewLimit)) _folderNoteRow(note),
+          if (notes.length > previewLimit)
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                _folderNotesToggle(
+                  f.id,
+                  'Ver ${notes.length} apuntes',
+                  expanded,
                 ),
-              ),
+                TextButton.icon(
+                  onPressed: () =>
+                      openPage(context, SearchPage(folderId: f.id)),
+                  icon: const Icon(Icons.search, size: 16),
+                  label: Text(tr(context, 'Buscar en carpeta')),
+                ),
+              ],
             ),
-          if (notes.length > 6)
-            TextButton(
-              onPressed: () => openPage(context, SearchPage(folderId: f.id)),
-              child: Text(tr(context, 'Ver ${notes.length} apuntes')),
-            ),
+          if (expanded)
+            for (final note in notes.skip(previewLimit)) _folderNoteRow(note),
           OutlinedButton.icon(
             onPressed: () => createNote(context, ref, folderId: f.id),
             icon: const Icon(Icons.add, size: 16),
@@ -621,7 +598,50 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     );
   }
 
+  Widget _folderNoteRow(Note n) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: GestureDetector(
+      onLongPress: () => _toggleSelection(n.id),
+      child: Row(
+        children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: () => _openOrSelectFolderNote(n),
+              style: OutlinedButton.styleFrom(
+                alignment: Alignment.centerLeft,
+                minimumSize: const Size(double.infinity, 44),
+              ),
+              icon: Icon(Icons.description_outlined, size: 16),
+              label: Text(
+                n.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11),
+              ),
+            ),
+          ),
+          if (selecting)
+            IconButton(
+              tooltip: tr(context, 'Seleccionar apunte'),
+              visualDensity: VisualDensity.compact,
+              onPressed: () => _toggleSelection(n.id),
+              icon: Icon(
+                selectedIds.contains(n.id)
+                    ? Icons.check_box
+                    : Icons.check_box_outline_blank,
+                size: 20,
+              ),
+            )
+          else
+            _noteMenu(n, inTrash: false),
+        ],
+      ),
+    ),
+  );
+
   Widget _folderGridCard(Folder folder, Library lib) {
+    const previewLimit = 2;
+    final expanded = _expandedFolderNotes.contains(folder.id);
     final notes = lib.active
         .where((note) => note.folderId == folder.id)
         .toList();
@@ -654,18 +674,16 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           Meta('${notes.length} ${tr(context, 'apuntes')}'),
           if (notes.isNotEmpty) ...[
             const SizedBox(height: 9),
-            for (final note in notes.take(2))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  note.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+            for (final note in notes.take(previewLimit)) _folderGridNote(note),
+            if (notes.length > previewLimit)
+              _folderNotesToggle(
+                folder.id,
+                '+${notes.length - previewLimit} ${tr(context, 'más')}',
+                expanded,
               ),
-            if (notes.length > 2)
-              Meta('+${notes.length - 2} ${tr(context, 'más')}'),
+            if (expanded)
+              for (final note in notes.skip(previewLimit))
+                _folderGridNote(note),
           ] else ...[
             const SizedBox(height: 9),
             Text(
@@ -706,6 +724,40 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       ),
     );
   }
+
+  Widget _folderGridNote(Note note) => TextButton(
+    onPressed: () => _openOrSelectFolderNote(note),
+    style: TextButton.styleFrom(
+      alignment: Alignment.centerLeft,
+      minimumSize: const Size(0, 32),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+    ),
+    child: Text(
+      note.title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.bodySmall,
+    ),
+  );
+
+  void _openOrSelectFolderNote(Note note) {
+    if (selecting) {
+      _toggleSelection(note.id);
+    } else {
+      openPage(context, NotePage(note: note));
+    }
+  }
+
+  Widget _folderNotesToggle(String folderId, String moreLabel, bool expanded) =>
+      TextButton.icon(
+        onPressed: () => setState(() {
+          if (!_expandedFolderNotes.add(folderId)) {
+            _expandedFolderNotes.remove(folderId);
+          }
+        }),
+        icon: Icon(expanded ? Icons.expand_less : Icons.expand_more, size: 18),
+        label: Text(tr(context, expanded ? 'Mostrar menos' : moreLabel)),
+      );
 
   Widget _folderColorButton(Folder folder, {bool compact = false}) =>
       IconButton(
