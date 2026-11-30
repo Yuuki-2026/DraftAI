@@ -193,6 +193,14 @@ void main() {
       await _tap(tester, 'Continuar al paso 2');
 
       final title = find.byKey(const ValueKey('title-0'));
+      final create = find.ancestor(
+        of: find.text('Crear un apunte nuevo'),
+        matching: find.byWidgetPredicate((widget) => widget is OutlinedButton),
+      );
+      expect(
+        tester.getTopLeft(title).dy - tester.getBottomLeft(create).dy,
+        greaterThanOrEqualTo(12),
+      );
       await tester.enterText(title, 'movimiento');
       await _tap(tester, 'Continuar al paso 3');
       expect(

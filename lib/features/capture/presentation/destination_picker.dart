@@ -576,7 +576,8 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
                     icon: const Icon(Icons.add, size: 18),
                     label: Text(tr(context, 'Crear un apunte nuevo')),
                   ),
-                  if (d.noteId == null)
+                  if (d.noteId == null) ...[
+                    const SizedBox(height: 12),
                     TextFormField(
                       key: ValueKey('title-$index'),
                       initialValue: d.noteTitle,
@@ -586,6 +587,7 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
                         labelText: tr(context, 'Título del apunte'),
                       ),
                     ),
+                  ],
                 ],
                 if (step == 2) ...[
                   row(
