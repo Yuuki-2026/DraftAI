@@ -34,6 +34,7 @@ class Note {
   final DateTime createdAt, updatedAt;
   final DateTime? deletedAt;
   final List<Attachment> attachments;
+  final List<String> tags;
   final int documentVersion;
   const Note({
     required this.id,
@@ -52,6 +53,7 @@ class Note {
     this.categoryId,
     this.deletedAt,
     this.attachments = const [],
+    this.tags = const [],
   });
 
   Note copyWith({
@@ -72,6 +74,7 @@ class Note {
     DateTime? deletedAt,
     bool restore = false,
     List<Attachment>? attachments,
+    List<String>? tags,
   }) => Note(
     id: id ?? this.id,
     folderId: folderId ?? this.folderId,
@@ -89,6 +92,7 @@ class Note {
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: restore ? null : deletedAt ?? this.deletedAt,
     attachments: List.unmodifiable(attachments ?? this.attachments),
+    tags: List.unmodifiable(tags ?? this.tags),
   );
 
   int get words => plainText.trim().isEmpty

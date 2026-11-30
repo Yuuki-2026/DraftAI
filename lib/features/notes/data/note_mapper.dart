@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../domain/entities.dart';
+import '../domain/note_tags.dart';
 
 class NoteMapper {
   static String encode(Note n) => jsonEncode({
@@ -11,6 +12,7 @@ class NoteMapper {
     'categoryId': n.categoryId,
     'title': n.title,
     'topic': n.topic,
+    if (n.tags.isNotEmpty) 'tags': n.tags,
     'text': n.plainText,
     'document': n.document,
     'summary': n.summary,
@@ -27,12 +29,14 @@ class NoteMapper {
     if (j['v'] != 1 && j['v'] != 2) {
       throw const AppFailure('Formato de apunte no compatible.');
     }
+    final tags = j['tags'];
     return Note(
       id: j['id'] as String,
       folderId: j['folderId'] as String,
       categoryId: j['categoryId'] as String?,
       title: j['title'] as String,
       topic: j['topic'] as String,
+      tags: tags is List ? NoteTags.unique(tags.whereType<String>()) : const [],
       plainText: j['text'] as String,
       document: j['document'] as String,
       documentVersion: j['documentVersion'] as int? ?? 1,

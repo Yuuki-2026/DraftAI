@@ -71,6 +71,7 @@ void main() {
       categoryId: _category.id,
       title: 'Segunda ley de Newton',
       topic: 'Movimiento',
+      tags: const ['Examen', 'Fórmulas'],
       plainText: 'F = m a',
       document: jsonEncode([
         {'insert': 'F = m a\n'},
@@ -147,6 +148,7 @@ void main() {
     expect(library.categories.single.folderId, folder.id);
     expect(recovered.createdAt, _date);
     expect(recovered.topic, 'Movimiento');
+    expect(recovered.tags, ['Examen', 'Fórmulas']);
     expect(recovered.summaryModel, 'test-model');
     expect(library.trash.single.deletedAt, _date);
     final image = recovered.attachments.first;

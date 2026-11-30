@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/presentation/design.dart';
 import '../domain/entities.dart';
 import '../domain/folder_names.dart';
+import '../domain/note_tags.dart';
 import '../domain/use_cases.dart';
 import '../domain/ports.dart';
 import 'controller.dart';
@@ -28,6 +29,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   int tab = 0;
   bool trashMode = false;
   bool folderGridView = false;
+  String? _selectedTag;
   final Set<String> selectedIds = <String>{};
 
   bool get selecting => selectedIds.isNotEmpty;
@@ -354,7 +356,33 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     ),
   );
   Widget _home(Library lib) {
-    final recent = NoteFilter.apply(lib.active).take(8).toList();
+    final active = lib.active;
+    final selected = _selectedTag;
+    final tags = NoteTags.unique([
+      ...active.expand((note) => note.tags),
+      ?selected,
+    ]).toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (tags.isNotEmpty)
+          ResponsiveBody(child: _tagFilters(tags, selected: selected)),
+        Expanded(
+          child: selected == null
+              ? _homeOverview(lib, active)
+              : ResponsiveBody(
+                  child: _taggedNotes(
+                    NoteFilter.apply(active, tag: selected),
+                    selected,
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _homeOverview(Library lib, List<Note> active) {
+    final recent = NoteFilter.apply(active).take(8).toList();
     final scaler = MediaQuery.textScalerOf(context);
     return ResponsiveBody(
       child: ListView(
@@ -687,6 +715,63 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
         icon: const FolderColorWheelIcon(size: 21),
       );
 
+  void _filterByTag(String? tag) => setState(() {
+    _selectedTag = tag;
+    selectedIds.clear();
+  });
+
+  Widget _tagFilters(List<String> tags, {String? selected}) {
+    final selectedKey = NoteTags.key(selected ?? '');
+    return SizedBox(
+      height: MediaQuery.textScalerOf(context).scale(24) + 24,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: tags.length + 1,
+        separatorBuilder: (_, _) => const SizedBox(width: 6),
+        itemBuilder: (_, index) {
+          final tag = index == 0 ? null : tags[index - 1];
+          return Center(
+            child: ChoiceChip(
+              label: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 210),
+                child: Text(
+                  tag == null ? tr(context, 'Todas las etiquetas') : '#$tag',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              selected: NoteTags.key(tag ?? '') == selectedKey,
+              onSelected: (active) => _filterByTag(active ? tag : null),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _taggedNotes(List<Note> notes, String selected) {
+    if (notes.isEmpty) {
+      return Center(
+        child: Text(tr(context, 'No hay apuntes con esta etiqueta.')),
+      );
+    }
+    return ListView.builder(
+      key: ValueKey(selected),
+      itemCount: notes.length,
+      itemBuilder: (_, index) => _activeNoteTile(notes[index]),
+    );
+  }
+
+  Widget _activeNoteTile(Note note) => NoteTile(
+    note: note,
+    selected: selectedIds.contains(note.id),
+    onTap: () => selecting
+        ? _toggleSelection(note.id)
+        : openPage(context, NotePage(note: note)),
+    onLongPress: () => _toggleSelection(note.id),
+    trailing: selecting ? null : _noteMenu(note, inTrash: false),
+  );
+
   Widget _all(Library lib) {
     final notes = NoteFilter.apply(lib.active);
     return ResponsiveBody(
@@ -710,17 +795,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
               Icons.notes_outlined,
             )
           else
-            ...notes.map(
-              (note) => NoteTile(
-                note: note,
-                selected: selectedIds.contains(note.id),
-                onTap: () => selecting
-                    ? _toggleSelection(note.id)
-                    : openPage(context, NotePage(note: note)),
-                onLongPress: () => _toggleSelection(note.id),
-                trailing: selecting ? null : _noteMenu(note, inTrash: false),
-              ),
-            ),
+            ...notes.map(_activeNoteTile),
           const SizedBox(height: 24),
         ],
       ),

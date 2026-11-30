@@ -17,6 +17,7 @@ import 'media_widgets.dart';
 import 'note_format_bar.dart';
 import 'rich_ai_text.dart';
 import 'note_reader.dart';
+import 'note_tags_editor.dart';
 import 'note_quiz.dart';
 import 'paper_pattern.dart';
 import '../domain/ports.dart';
@@ -170,6 +171,12 @@ class _NotePageState extends ConsumerState<NotePage> {
     if (!editing || dirty) return;
     dirty = true;
     if (mounted) setState(() => status = 'Cambios sin guardar');
+  }
+
+  void _setTags(List<String> tags) {
+    if (!editing || saving || closing) return;
+    setState(() => note = note.copyWith(tags: tags));
+    _changed();
   }
 
   void _dismissEditorKeyboard() {
@@ -616,6 +623,17 @@ class _NotePageState extends ConsumerState<NotePage> {
                 else if (topic.text.isNotEmpty &&
                     NoteSections.read(note).length <= 1)
                   Pill(topic.text),
+                if (editing)
+                  NoteTagsEditor(
+                    tags: note.tags,
+                    onChanged: saving ? null : _setTags,
+                  )
+                else if (!reading && note.tags.isNotEmpty)
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [for (final tag in note.tags) Pill('#$tag')],
+                  ),
                 SizedBox(height: 10),
                 if (editing && lib != null) _location(lib),
                 SizedBox(height: 16),

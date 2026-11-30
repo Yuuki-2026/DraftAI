@@ -11,6 +11,7 @@ import 'package:draft_ai/features/notes/domain/use_cases.dart';
 import 'package:draft_ai/features/notes/data/local/database.dart'
     show AppDatabase, FoldersCompanion;
 import 'package:draft_ai/features/notes/data/local_notes_repository.dart';
+import 'package:draft_ai/features/notes/data/note_mapper.dart';
 
 void main() {
   late AppDatabase db;
@@ -38,11 +39,26 @@ void main() {
   );
 
   test('CRUD survives repository reload, with encrypted payload', () async {
-    await repo.save(note());
-    expect((await repo.load()).active.single.title, 'Cálculo');
+    final tagged = note().copyWith(tags: ['Examen de cálculo']);
+    await repo.save(tagged);
+    final loaded = (await repo.load()).active.single;
+    expect(loaded.title, 'Cálculo');
+    expect(loaded.tags, tagged.tags);
     final raw = await db.select(db.notes).getSingle();
     expect(raw.payload, isNot(contains('Cálculo')));
     expect(raw.payload, isNot(contains('derivada')));
+    expect(raw.payload, isNot(contains('Examen de cálculo')));
+  });
+  test('las versiones 1 y 2 sin etiquetas siguen siendo compatibles', () {
+    final payload =
+        jsonDecode(NoteMapper.encode(note())) as Map<String, dynamic>;
+    expect(payload.containsKey('tags'), isFalse);
+    for (final version in [1, 2]) {
+      payload['v'] = version;
+      final loaded = NoteMapper.decode(jsonEncode(payload));
+      expect(loaded.title, 'Cálculo');
+      expect(loaded.tags, isEmpty);
+    }
   });
   test('domain validates title without depending on UI', () async {
     final actions = NoteActions(repo, () => now, () => 'id${sequence++}');
@@ -202,11 +218,12 @@ void main() {
       final guest = profiles.activeNotes;
       databases.add(guest.db);
       await guest.saveFolder(const Folder('f', 'Ingeniería', 7));
-      await guest.save(note(title: 'De Invitado'));
+      await guest.save(note(title: 'De Invitado').copyWith(tags: ['Invitado']));
 
       await profiles.activate('account');
       final account = profiles.activeNotes;
       databases.add(account.db);
+      expect((await account.load()).notes, isEmpty);
       await account.saveFolder(const Folder('account-folder', 'INGENIERÍA', 3));
       await account.save(
         note(
@@ -222,6 +239,7 @@ void main() {
       expect(folders['account-folder']?.name, 'INGENIERÍA');
       expect(folders['f']?.name, 'Ingeniería (2)');
       expect(folders['f']?.color, 7);
+      expect(library.notes.singleWhere((n) => n.id == 'n').tags, ['Invitado']);
       expect(
         library.notes.map((note) => (note.title, note.folderId)),
         unorderedEquals([

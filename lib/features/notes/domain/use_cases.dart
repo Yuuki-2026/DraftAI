@@ -1,4 +1,5 @@
 import 'note_sections.dart';
+import 'note_tags.dart';
 import 'entities.dart';
 import 'ports.dart';
 
@@ -56,12 +57,18 @@ class NoteFilter {
     String query = '',
     String mode = 'Todo',
     String? folderId,
+    String? tag,
     DateTime? from,
     DateTime? until,
   }) {
     final needle = _normalize(query);
+    final tagKey = NoteTags.key(tag ?? '');
     return notes.where((n) {
       if (n.deletedAt != null || (folderId != null && n.folderId != folderId)) {
+        return false;
+      }
+      if (tagKey.isNotEmpty &&
+          !n.tags.any((tag) => NoteTags.key(tag) == tagKey)) {
         return false;
       }
       final date = n.createdAt.toLocal();
