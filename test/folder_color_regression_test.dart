@@ -98,9 +98,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('#FFFFFF'), findsOneWidget);
       expect(_position(tester), lessThan(.1));
-      await tester.ensureVisible(find.text('Restaurar original'));
+      await tester.ensureVisible(find.text('Regresar'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Restaurar original'));
+      await tester.tap(find.text('Regresar'));
       await tester.pumpAndSettle();
       expect(find.text('#00FFFF'), findsOneWidget);
       expect(_position(tester), closeTo(.5, .03));

@@ -1685,7 +1685,7 @@ Future<void> editFolder(
                   ),
                   TextButton(
                     onPressed: () => set(() => selectColor(original)),
-                    child: Text(tr(dialog, 'Restaurar original')),
+                    child: Text(tr(dialog, 'Regresar')),
                   ),
                 ],
               ],

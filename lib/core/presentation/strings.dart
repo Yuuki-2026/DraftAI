@@ -631,7 +631,7 @@ const extraEnglish = <String, String>{
   "Renombrar o mover": "Rename or move",
   "Restauración de historial": "History restore",
   "Restaurar": "Restore",
-  "Restaurar original": "Reset original",
+  "Regresar": "Reset",
   "Restaurar versión": "Restore version",
   "Resumen generado": "Generated summary",
   "Resúmenes y contexto para otras herramientas":
