@@ -1047,32 +1047,38 @@ class _NotePageState extends ConsumerState<NotePage> {
 
   Future<void> _insertMenu() async {
     _dismissEditorKeyboard();
-    final source = await showActionPanel<CaptureSource>(
+    final insert = await showActionPanel<Future<void> Function()>(
       context,
       title: tr(context, 'Insertar'),
       caption: 'Añadir contenido al apunte',
       actions: [
         PanelAction(
-          CaptureSource.gallery,
+          _newTopic,
+          'Añadir tema',
+          'Crear una sección al final del apunte',
+          Icons.note_add_outlined,
+        ),
+        PanelAction(
+          () => _attach(CaptureSource.gallery),
           'Añadir imágenes',
           'Elegir imágenes de la galería',
           Icons.photo_library_outlined,
         ),
         PanelAction(
-          CaptureSource.camera,
+          () => _attach(CaptureSource.camera),
           'Cámara',
           'Tomar una fotografía para el apunte',
           Icons.camera_alt_outlined,
         ),
         PanelAction(
-          CaptureSource.files,
+          () => _attach(CaptureSource.files),
           'Archivos',
           'Adjuntar un PDF u otro archivo',
           Icons.attach_file,
         ),
       ],
     );
-    if (source != null && mounted) await _attach(source);
+    if (insert != null && mounted) await insert();
   }
 
   Future<void> _types() async {

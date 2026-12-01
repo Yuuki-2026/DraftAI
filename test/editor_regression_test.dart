@@ -445,47 +445,57 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
   });
-  testWidgets(
-    'add a topic inside the same note and save its date above the heading',
-    (tester) async {
-      const newTopic = 'Gestión de señales';
-      final repo = await openEditor(tester);
-      await tester.ensureVisible(find.text('Añadir tema'));
-      await tester.tap(find.text('Añadir tema'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).last, newTopic);
-      await tester.tap(find.text('Añadir'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Guardar'));
-      await tester.pumpAndSettle();
-      final saved = repo.notes['n']!;
-      expect(repo.notes.length, 1);
-      final previousStamp = NoteSections.label(_originalDate);
-      final newStamp = NoteSections.label(_editDate);
-      expect(
-        NoteSections.read(
-          saved,
-        ).map((section) => (section.title, NoteSections.label(section.date))),
-        [(_noteTitle, previousStamp), (newTopic, newStamp)],
-      );
-      expect(saved.plainText, contains('$previousStamp\n$_noteTitle\nBase'));
-      expect(saved.plainText, contains('$newStamp\n$newTopic'));
+  for (final fromInsert in [false, true]) {
+    testWidgets(
+      fromInsert
+          ? 'Añadir tema desde Insertar guarda la sección y su fecha'
+          : 'Añadir tema desde el apunte guarda la sección y su fecha',
+      (tester) async {
+        const newTopic = 'Gestión de señales';
+        final repo = await openEditor(tester);
+        if (fromInsert) {
+          await tester.tap(find.byTooltip('Insertar'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Crear una sección al final del apunte'));
+        } else {
+          await tester.ensureVisible(find.text('Añadir tema'));
+          await tester.tap(find.text('Añadir tema'));
+        }
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField).last, newTopic);
+        await tester.tap(find.text('Añadir'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Guardar'));
+        await tester.pumpAndSettle();
+        final saved = repo.notes['n']!;
+        expect(repo.notes.length, 1);
+        final previousStamp = NoteSections.label(_originalDate);
+        final newStamp = NoteSections.label(_editDate);
+        expect(
+          NoteSections.read(
+            saved,
+          ).map((section) => (section.title, NoteSections.label(section.date))),
+          [(_noteTitle, previousStamp), (newTopic, newStamp)],
+        );
+        expect(saved.plainText, contains('$previousStamp\n$_noteTitle\nBase'));
+        expect(saved.plainText, contains('$newStamp\n$newTopic'));
 
-      Finder visibleText(String text) => find.descendant(
-        of: find.byType(NoteReader),
-        matching: find.text(text, findRichText: true),
-      );
-      final stamp = visibleText(newStamp);
-      final heading = visibleText(newTopic);
-      expect(stamp, findsOneWidget);
-      expect(heading, findsOneWidget);
-      expect(
-        tester.getTopLeft(stamp).dy,
-        lessThan(tester.getTopLeft(heading).dy),
-      );
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump();
-    },
-  );
+        Finder visibleText(String text) => find.descendant(
+          of: find.byType(NoteReader),
+          matching: find.text(text, findRichText: true),
+        );
+        final stamp = visibleText(newStamp);
+        final heading = visibleText(newTopic);
+        expect(stamp, findsOneWidget);
+        expect(heading, findsOneWidget);
+        expect(
+          tester.getTopLeft(stamp).dy,
+          lessThan(tester.getTopLeft(heading).dy),
+        );
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump();
+      },
+    );
+  }
 }

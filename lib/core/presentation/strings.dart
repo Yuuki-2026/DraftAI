@@ -120,6 +120,8 @@ const english = <String, String>{
       "You can restore this note from the trash.",
   "Salir de lectura": "Exit reading mode",
   "Añadir tema": "Add topic",
+  'Crear una sección al final del apunte':
+      'Create a section at the end of the note',
   "Nombre del tema": "Topic name",
   "Comprobando conexión…": "Checking connection…",
   "Sin conexión verificada a IA": "No verified AI connection",
