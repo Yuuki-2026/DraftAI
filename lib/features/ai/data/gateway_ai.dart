@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../../core/security/secure_store.dart';
+import '../../capture/domain/source_analysis_limits.dart';
 import '../../notes/domain/entities.dart';
 import '../../notes/domain/ports.dart';
 import 'direct_ai.dart';
@@ -11,6 +12,7 @@ class GatewayAi implements AiService, AiConnection, AiRunMetadata {
   final SecureStore secure;
   final http.Client client;
   final ProfileVaultService profiles;
+  final PdfSourceRenderer? renderPdf;
 
   DirectAi? _remote;
   DirectAi? _checking;
@@ -19,7 +21,7 @@ class GatewayAi implements AiService, AiConnection, AiRunMetadata {
   int _session = 0;
   Future<void> _storage = Future.value();
 
-  GatewayAi(this.secure, this.client, this.profiles);
+  GatewayAi(this.secure, this.client, this.profiles, {this.renderPdf});
 
   static const _changedProfile = AppFailure(
     'El perfil cambió. Vuelve a abrir la conexión de IA.',
@@ -251,6 +253,7 @@ class GatewayAi implements AiService, AiConnection, AiRunMetadata {
       provider: provider,
       client: client,
       claudeWorkspaceId: workspace,
+      renderPdf: renderPdf,
     );
   }
 

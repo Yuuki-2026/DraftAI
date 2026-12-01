@@ -827,6 +827,13 @@ const extraEnglish = <String, String>{
   'Archivo vacío o mayor de 15 MB.': 'The file is empty or larger than 15 MB.',
   'Cada archivo debe pesar menos de 15 MB.':
       'Each file must be smaller than 15 MB.',
+  'De cada PDF se enviarán como imágenes hasta las primeras {pages} páginas.':
+      'Up to the first {pages} pages of each PDF will be sent as images.',
+  'Reduce el lote: cada solicitud admite hasta cinco fuentes y cinco imágenes o páginas.': 'Split the batch: each request accepts up to five sources and five images or pages.',
+  'Reduce el tamaño de las fuentes. Cada solicitud admite hasta 10 MB.':
+      'Reduce the size of the sources. Each request accepts up to 10 MB.',
+  'El análisis de PDF está disponible en Android. Puedes adjuntar el archivo manualmente.':
+      'PDF analysis is available on Android. You can attach the file manually.',
   'Cada fuente para IA debe pesar hasta 8 MB.':
       'Each AI source must be no larger than 8 MB.',
   'Cada imagen debe pesar menos de 15 MB.':

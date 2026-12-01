@@ -9,6 +9,7 @@ import '../../notes/domain/entities.dart';
 import '../../notes/domain/ports.dart';
 import '../../notes/presentation/controller.dart';
 import '../../ai/presentation/connection_dialog.dart';
+import '../domain/source_analysis_limits.dart';
 import '../domain/capture_batch.dart';
 import 'source_review.dart';
 
@@ -75,11 +76,18 @@ class _CaptureState extends ConsumerState<CapturePage> {
     setState(() => busy = true);
     await runAction(context, () async {
       final groups = sourceGroups(pendingFiles);
+      final pdfHint = pendingFiles.any(SourceAnalysisLimits.isPdf)
+          ? tr(
+              context,
+              'De cada PDF se enviarán como imágenes hasta las primeras {pages} páginas.',
+            ).replaceFirst('{pages}', '${SourceAnalysisLimits.pdfPages}')
+          : '';
       if (!await confirm(
         context,
         'Analizar fuentes',
         'Se enviarán ${pendingFiles.length} fuentes y los nombres de tus carpetas/apuntes al servicio de IA. '
-            'Se procesarán en ${groups.length} grupos de hasta 5. Revisarás cada destino antes de guardar.',
+            'Se procesarán en ${groups.length} grupos de hasta 5. Revisarás cada destino antes de guardar.'
+            '${pdfHint.isEmpty ? '' : '\n\n$pdfHint'}',
       )) {
         return;
       }

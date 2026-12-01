@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../domain/source_analysis_limits.dart';
 import 'source_draft.dart';
 export 'source_draft.dart';
 import 'destination_picker.dart';
@@ -20,18 +21,23 @@ import '../../notes/presentation/rich_ai_text.dart';
 
 List<List<PickedFile>> sourceGroups(List<PickedFile> files) {
   final groups = <List<PickedFile>>[];
-  var group = <PickedFile>[], size = 0;
+  var group = <PickedFile>[], size = 0, visual = 0;
   for (final file in files) {
-    if (file.bytes.length > 8 * 1024 * 1024) {
+    if (file.bytes.length > SourceAnalysisLimits.sourceBytes) {
       throw const AppFailure('Cada fuente para IA debe pesar hasta 8 MB.');
     }
-    if (group.length == 5 || size + file.bytes.length > 10 * 1024 * 1024) {
+    final units = SourceAnalysisLimits.visualCount(file);
+    if (group.length == SourceAnalysisLimits.sources ||
+        size + file.bytes.length > SourceAnalysisLimits.requestBytes ||
+        visual + units > SourceAnalysisLimits.visualInputs) {
       groups.add(group);
       group = [];
       size = 0;
+      visual = 0;
     }
     group.add(file);
     size += file.bytes.length;
+    visual += units;
   }
   if (group.isNotEmpty) groups.add(group);
   return groups;

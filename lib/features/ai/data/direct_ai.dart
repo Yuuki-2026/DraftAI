@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../capture/domain/source_analysis_limits.dart';
 import '../../notes/domain/entities.dart';
 import '../../notes/domain/ports.dart';
 
@@ -16,6 +18,7 @@ class DirectAi implements AiService, AiRunMetadata {
   final AiProvider provider;
   final String claudeWorkspaceId;
   final http.Client client;
+  final PdfSourceRenderer? renderPdf;
   Completer<void>? _abort;
 
   DirectAi({
@@ -25,6 +28,7 @@ class DirectAi implements AiService, AiRunMetadata {
     required this.provider,
     required this.client,
     this.claudeWorkspaceId = '',
+    this.renderPdf,
   });
 
   @override
@@ -48,6 +52,7 @@ class DirectAi implements AiService, AiRunMetadata {
   Future<String> _complete(
     List<Map<String, Object?>> messages, {
     bool checking = false,
+    Future<void> Function(void Function())? prepare,
   }) async {
     if (_abort != null) {
       throw const AppFailure('Espera a que termine la operación actual.');
@@ -55,6 +60,18 @@ class DirectAi implements AiService, AiRunMetadata {
     final abort = Completer<void>();
     _abort = abort;
     try {
+      if (prepare != null) {
+        void checkActive() {
+          if (abort.isCompleted) {
+            throw const AppFailure(
+              'Operación cancelada. Tus archivos se conservan.',
+            );
+          }
+        }
+
+        await prepare(checkActive);
+        checkActive();
+      }
       final request =
           http.AbortableRequest(
               'POST',
@@ -241,20 +258,34 @@ class DirectAi implements AiService, AiRunMetadata {
     if (files.isEmpty) {
       throw const AppFailure('Selecciona al menos una imagen o documento.');
     }
-    if (files.fold<int>(0, (total, file) => total + file.bytes.length) >
-        15 * 1024 * 1024) {
+    if (files.length > SourceAnalysisLimits.sources ||
+        files.fold<int>(
+              0,
+              (count, file) => count + SourceAnalysisLimits.visualCount(file),
+            ) >
+            SourceAnalysisLimits.visualInputs) {
       throw const AppFailure(
-        'Reduce el tamaño de las fuentes. La conexión admite hasta 15 MB por solicitud.',
+        'Reduce el lote: cada solicitud admite hasta cinco fuentes y cinco imágenes o páginas.',
       );
     }
-    if (files.any((file) => file.mime == 'application/pdf')) {
+    if (files.any(
+      (file) => file.bytes.length > SourceAnalysisLimits.sourceBytes,
+    )) {
+      throw const AppFailure('Cada fuente para IA debe pesar hasta 8 MB.');
+    }
+    if (files.fold<int>(0, (size, file) => size + file.bytes.length) >
+        SourceAnalysisLimits.requestBytes) {
+      throw const AppFailure(SourceAnalysisLimits.sizeMessage);
+    }
+    if (renderPdf == null && files.any(SourceAnalysisLimits.isPdf)) {
       throw const AppFailure(
-        'Este proveedor procesa imágenes y texto, pero no archivos PDF. Extrae o exporta el texto del documento y vuelve a intentarlo.',
+        'El análisis de PDF está disponible en Android. Puedes adjuntar el archivo manualmente.',
       );
     }
     final content = <Map<String, Object?>>[];
+    final partialPdfs = <int>{};
     const task =
-        '$_notesOnly Analiza cada fuente por separado en español. Extrae fielmente el texto visible y genera un título, tema y resumen breve. No inventes contenido ni fuerces una carpeta. Indica academic y readable con valores booleanos. Si uno es falso o no hay coincidencia clara, deja vacíos los campos de carpeta y apunte. Cuando sugieras un apunte existente, usa su carpeta real y los identificadores del catálogo. Devuelve solo JSON válido con la estructura {"items":[{"sourceIndex":0,"text":"...","summary":"...","title":"...","topic":"...","folderName":"","folderId":"","noteId":"","noteTitle":"","reason":"...","academic":true,"readable":true,"partial":false}]}. Incluye exactamente un elemento por fuente y usa los índices indicados.';
+        '$_notesOnly Analiza cada fuente por separado en español. Extrae fielmente el texto visible y genera un título, tema y resumen breve. No inventes contenido ni fuerces una carpeta. Indica academic y readable con valores booleanos. Si uno es falso o no hay coincidencia clara, deja vacíos los campos de carpeta y apunte. Cuando sugieras un apunte existente, usa su carpeta real y los identificadores del catálogo. Devuelve solo JSON válido con la estructura {"items":[{"sourceIndex":0,"text":"...","summary":"...","title":"...","topic":"...","folderName":"","folderId":"","noteId":"","noteTitle":"","reason":"...","academic":true,"readable":true,"partial":false}]}. Incluye exactamente un elemento por fuente y usa los índices indicados. Las páginas de un PDF pertenecen al mismo índice. Analiza solo las páginas recibidas.';
     final instructions = StringBuffer('Carpetas existentes: ');
     instructions.write(
       jsonEncode(
@@ -279,37 +310,14 @@ class DirectAi implements AiService, AiRunMetadata {
       ),
     );
     content.add({'type': 'text', 'text': instructions.toString()});
-    for (var i = 0; i < files.length; i++) {
-      final file = files[i];
-      if (const {
-        'image/jpeg',
-        'image/png',
-        'image/webp',
-        'image/gif',
-      }.contains(file.mime.toLowerCase())) {
-        content.add({'type': 'text', 'text': 'Fuente $i: ${file.name}'});
-        content.add({
-          'type': 'image_url',
-          'image_url': {
-            'url': 'data:${file.mime};base64,${base64Encode(file.bytes)}',
-          },
-        });
-      } else if (file.mime.startsWith('text/')) {
-        content.add({
-          'type': 'text',
-          'text':
-              'Fuente $i (${file.name}):\n${utf8.decode(file.bytes, allowMalformed: true)}',
-        });
-      } else {
-        throw const AppFailure(
-          'Este tipo de archivo no es compatible con el proveedor elegido.',
-        );
-      }
-    }
-    final response = await _complete([
-      const {'role': 'system', 'content': task},
-      {'role': 'user', 'content': content},
-    ]);
+    final response = await _complete(
+      [
+        const {'role': 'system', 'content': task},
+        {'role': 'user', 'content': content},
+      ],
+      prepare: (checkActive) =>
+          _appendSources(files, content, partialPdfs, checkActive),
+    );
     final value = _decodeJson(response);
     final rawItems = value['items'];
     if (rawItems is! List || rawItems.length != files.length) {
@@ -337,7 +345,7 @@ class DirectAi implements AiService, AiRunMetadata {
           reason: raw['reason'] as String? ?? '',
           academic: raw['academic'] == true,
           readable: raw['readable'] == true,
-          partial: raw['partial'] == true,
+          partial: raw['partial'] == true || partialPdfs.contains(sourceIndex),
           sourceIndex: sourceIndex,
           model: lastModel,
         ),
@@ -359,6 +367,66 @@ class DirectAi implements AiService, AiRunMetadata {
       items: items,
     );
   }
+
+  Future<void> _appendSources(
+    List<PickedFile> files,
+    List<Map<String, Object?>> content,
+    Set<int> partialPdfs,
+    void Function() checkActive,
+  ) async {
+    var remaining =
+        SourceAnalysisLimits.requestBytes -
+        files
+            .where((file) => !SourceAnalysisLimits.isPdf(file))
+            .fold<int>(0, (size, file) => size + file.bytes.length);
+    for (final (index, file) in files.indexed) {
+      checkActive();
+      if (SourceAnalysisLimits.isPdf(file)) {
+        final pdf = await renderPdf!(file, remaining, checkActive);
+        checkActive();
+        final bytes = pdf.pages.fold<int>(
+          0,
+          (size, image) => size + image.length,
+        );
+        if (pdf.pages.isEmpty || bytes > remaining) {
+          throw const AppFailure(SourceAnalysisLimits.sizeMessage);
+        }
+        remaining -= bytes;
+        if (pdf.pages.length < pdf.total) partialPdfs.add(index);
+        content.add({
+          'type': 'text',
+          'text':
+              'Fuente $index: ${file.name} (PDF, páginas 1–${pdf.pages.length} de ${pdf.total}).',
+        });
+        for (final image in pdf.pages) {
+          content.add(_image('image/png', image));
+        }
+      } else if (const {
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+        'image/gif',
+      }.contains(file.mime.toLowerCase())) {
+        content.add({'type': 'text', 'text': 'Fuente $index: ${file.name}'});
+        content.add(_image(file.mime, file.bytes));
+      } else if (file.mime.startsWith('text/')) {
+        content.add({
+          'type': 'text',
+          'text':
+              'Fuente $index (${file.name}):\n${utf8.decode(file.bytes, allowMalformed: true)}',
+        });
+      } else {
+        throw const AppFailure(
+          'Este tipo de archivo no es compatible con el proveedor elegido.',
+        );
+      }
+    }
+  }
+
+  static Map<String, Object?> _image(String mime, Uint8List bytes) => {
+    'type': 'image_url',
+    'image_url': {'url': 'data:$mime;base64,${base64Encode(bytes)}'},
+  };
 }
 
 Map<String, dynamic> _decodeJson(String source) {

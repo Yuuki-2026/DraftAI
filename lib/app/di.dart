@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -7,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import '../core/security/secure_store.dart';
 import '../features/notes/domain/ports.dart';
 import '../features/notes/domain/use_cases.dart';
+import '../features/capture/data/android_pdf_source.dart';
 import '../features/capture/data/device_speech.dart';
 import '../features/notes/data/example_library.dart';
 import '../features/ai/data/gateway_ai.dart';
@@ -35,7 +37,14 @@ Future<void> configureApp() async {
     secure: secure,
     newId: newId,
   );
-  final gateway = GatewayAi(secure, http.Client(), profiles);
+  final gateway = GatewayAi(
+    secure,
+    http.Client(),
+    profiles,
+    renderPdf: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+        ? const AndroidPdfSource().render
+        : null,
+  );
   final restoredUser = identity.userId;
   await profiles.activate(restoredUser ?? guestOwnerId);
   if (restoredUser != null &&
