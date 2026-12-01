@@ -4,6 +4,7 @@ import 'package:flutter_math_fork/flutter_math.dart';
 import '../domain/entities.dart';
 import '../domain/note_document.dart';
 import 'media_widgets.dart';
+import 'note_search.dart';
 import 'paper_pattern.dart';
 
 final noteMathPattern = NoteDocument.mathPattern;
@@ -148,7 +149,15 @@ class _ReadLine {
 class NoteReader extends StatelessWidget {
   final Note note;
   final bool wideSpacing;
-  const NoteReader({super.key, required this.note, this.wideSpacing = false});
+  final NoteSearchQuery? search;
+  final void Function(NoteSearchQuery, int, BuildContext?)? onSearchResult;
+  const NoteReader({
+    super.key,
+    required this.note,
+    this.wideSpacing = false,
+    this.search,
+    this.onSearchResult,
+  });
 
   static Set<int> _formulaLineBreaks(List<Map<String, dynamic>> delta) {
     final breaks = <int>{};
@@ -225,6 +234,8 @@ class NoteReader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme, lines = _lines();
+    final query = search;
+    final scan = query == null ? null : NoteSearchRender(query, scheme);
     final blocks = <Widget>[];
     var ordered = 0;
     for (final line in lines) {
@@ -266,18 +277,19 @@ class NoteReader extends StatelessWidget {
         if (line.attributes['list'] == 'bullet') const TextSpan(text: '• '),
         if (line.attributes['list'] == 'ordered') TextSpan(text: '$ordered. '),
       ];
-      Widget textBlock() => Text.rich(
-        TextSpan(
-          style: base,
-          children: NoteMathText._styledSpans(
-            context,
-            spans,
-            base,
-            formulaScale: _readerFormulaScale,
-          ),
-        ),
-        textAlign: textAlign,
-      );
+      Widget textBlock() {
+        final rendered = NoteMathText._styledSpans(
+          context,
+          spans,
+          base,
+          formulaScale: _readerFormulaScale,
+        );
+        return scan?.text(rendered, base, align: textAlign) ??
+            Text.rich(
+              TextSpan(style: base, children: rendered),
+              textAlign: textAlign,
+            );
+      }
 
       for (final op in line.runs) {
         final value = op['insert'];
@@ -312,7 +324,21 @@ class NoteReader extends StatelessWidget {
               blocks.add(textBlock());
               spans.clear();
             }
-            blocks.add(NoteTableView(data: tableData));
+            blocks.add(
+              NoteTableView(
+                data: tableData,
+                preparedCells: scan == null
+                    ? null
+                    : NoteTableView.buildCells(
+                        tableData,
+                        buildText: (text, style) => scan.text(
+                          [TextSpan(text: text)],
+                          style,
+                          maxLines: 8,
+                        ),
+                      ),
+              ),
+            );
           }
           continue;
         }
@@ -368,6 +394,11 @@ class NoteReader extends StatelessWidget {
           ),
         );
       }
+    }
+    if (query != null && scan != null && onSearchResult != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        onSearchResult!(query, scan.count, scan.target.currentContext);
+      });
     }
     return SelectionArea(
       child: Column(

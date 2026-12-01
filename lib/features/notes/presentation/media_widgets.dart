@@ -71,11 +71,40 @@ class NoteTableEmbed extends q.EmbedBuilder {
 class NoteTableView extends StatelessWidget {
   final String data;
   final VoidCallback? onTap;
-  const NoteTableView({super.key, required this.data, this.onTap});
+  final List<List<Widget>>? preparedCells;
+  const NoteTableView({
+    super.key,
+    required this.data,
+    this.onTap,
+    this.preparedCells,
+  });
+
+  static List<List<Widget>> buildCells(
+    String data, {
+    Widget Function(String text, TextStyle style)? buildText,
+  }) => [
+    for (final (rowIndex, row) in NoteDocument.tableRows(data).indexed)
+      [
+        for (final cell in row)
+          Padding(
+            padding: const EdgeInsets.all(9),
+            child: (buildText ?? _cellText)(
+              cell,
+              TextStyle(
+                fontSize: 13,
+                fontWeight: rowIndex == 0 ? FontWeight.w600 : FontWeight.normal,
+              ),
+            ),
+          ),
+      ],
+  ];
+
+  static Widget _cellText(String text, TextStyle style) =>
+      Text(text, maxLines: 8, overflow: TextOverflow.ellipsis, style: style);
 
   @override
   Widget build(BuildContext context) {
-    final rows = NoteDocument.tableRows(data);
+    final rows = preparedCells ?? buildCells(data);
     if (rows.isEmpty) return const SizedBox.shrink();
     final columns = rows.fold<int>(
       0,
@@ -114,22 +143,9 @@ class NoteTableView extends StatelessWidget {
                             : null,
                         children: [
                           for (var column = 0; column < columns; column++)
-                            Padding(
-                              padding: const EdgeInsets.all(9),
-                              child: Text(
-                                column < rows[rowIndex].length
-                                    ? rows[rowIndex][column]
-                                    : '',
-                                maxLines: 8,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: rowIndex == 0
-                                      ? FontWeight.w600
-                                      : FontWeight.normal,
-                                ),
-                              ),
-                            ),
+                            column < rows[rowIndex].length
+                                ? rows[rowIndex][column]
+                                : const SizedBox.shrink(),
                         ],
                       ),
                   ],

@@ -275,6 +275,10 @@ const english = <String, String>{
   'La imagen del portapapeles debe ser PNG, JPEG o WebP.':
       'The clipboard image must be PNG, JPEG, or WebP.',
   'Insertar': 'Insert',
+  'Buscar en este apunte': 'Find in this note',
+  'Coincidencia anterior': 'Previous match',
+  'Coincidencia siguiente': 'Next match',
+  'Cerrar búsqueda': 'Close search',
   'Color de carpeta': 'Folder color',
   'Renombrar carpeta': 'Rename folder',
   'Guardado en': 'Saved in',

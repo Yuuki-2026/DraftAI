@@ -18,6 +18,7 @@ import 'note_format_bar.dart';
 import 'note_formula_dialog.dart';
 import 'rich_ai_text.dart';
 import 'note_reader.dart';
+import 'note_search.dart';
 import 'note_tags_editor.dart';
 import 'note_quiz.dart';
 import 'note_quiz_setup.dart';
@@ -69,6 +70,66 @@ class _NotePageState extends ConsumerState<NotePage> {
   Future<bool>? activeSave;
   String status = 'Guardado en este dispositivo';
   String? titleError;
+  final _searchInput = TextEditingController();
+  final _searchFocus = FocusNode();
+  bool _searchOpen = false;
+  int _searchCount = 0;
+  NoteSearchQuery? _searchQuery, _scrolledQuery;
+
+  void _openNoteSearch() {
+    setState(() => _searchOpen = true);
+    _searchFocus.requestFocus();
+  }
+
+  void _closeNoteSearch() {
+    _searchFocus.unfocus();
+    _searchInput.clear();
+    setState(() {
+      _searchOpen = false;
+      _searchQuery = null;
+      _scrolledQuery = null;
+      _searchCount = 0;
+    });
+  }
+
+  void _searchText(String value) {
+    final text = value.trim();
+    setState(() {
+      _searchQuery = text.isEmpty ? null : NoteSearchQuery(text, 0);
+      _searchCount = 0;
+    });
+  }
+
+  void _stepSearch(int direction) {
+    final query = _searchQuery;
+    if (query == null || _searchCount == 0) return;
+    _searchFocus.unfocus();
+    setState(() {
+      _searchQuery = NoteSearchQuery(
+        query.text,
+        (query.index + direction) % _searchCount,
+      );
+    });
+  }
+
+  void _showSearchResult(
+    NoteSearchQuery query,
+    int count,
+    BuildContext? target,
+  ) {
+    if (!mounted || query != _searchQuery) return;
+    if (_searchCount != count) setState(() => _searchCount = count);
+    if (target == null || query == _scrolledQuery) return;
+    _scrolledQuery = query;
+    unawaited(
+      Scrollable.ensureVisible(
+        target,
+        alignment: .28,
+        duration: const Duration(milliseconds: 160),
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -284,6 +345,10 @@ class _NotePageState extends ConsumerState<NotePage> {
 
   Future<void> _back() async {
     if (closing || saving || aiBusy || inserting) return;
+    if (_searchOpen) {
+      _closeNoteSearch();
+      return;
+    }
     if (reading) {
       setState(() => reading = false);
       return;
@@ -386,6 +451,8 @@ class _NotePageState extends ConsumerState<NotePage> {
     focus.dispose();
     scroll.dispose();
     editorScroll.dispose();
+    _searchInput.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -429,8 +496,29 @@ class _NotePageState extends ConsumerState<NotePage> {
               ),
             ],
           ),
+          bottom: _searchOpen
+              ? PreferredSize(
+                  preferredSize: const Size.fromHeight(54),
+                  child: NoteSearchBar(
+                    controller: _searchInput,
+                    focus: _searchFocus,
+                    query: _searchQuery,
+                    count: _searchCount,
+                    onChanged: _searchText,
+                    onStep: _stepSearch,
+                    onClose: _closeNoteSearch,
+                  ),
+                )
+              : null,
           actions: [
-            if (!editing) const HeaderSearchActions(),
+            if (!editing) ...[
+              IconButton(
+                tooltip: tr(context, 'Buscar en este apunte'),
+                onPressed: _openNoteSearch,
+                icon: const Icon(Icons.search),
+              ),
+              const HeaderSearchActions(showSearch: false),
+            ],
             if (editing)
               IconButton(
                 tooltip: tr(context, 'Insertar'),
@@ -650,6 +738,8 @@ class _NotePageState extends ConsumerState<NotePage> {
                           ? NoteReader(
                               note: _snapshot(),
                               wideSpacing: wideSpacing,
+                              search: _searchQuery,
+                              onSearchResult: _showSearchResult,
                             )
                           : q.QuillEditor(
                               controller: editor,
@@ -970,6 +1060,7 @@ class _NotePageState extends ConsumerState<NotePage> {
   );
 
   void _enterEdit() {
+    if (_searchOpen) _closeNoteSearch();
     _dismissEditorKeyboard();
     setState(() {
       editing = true;
@@ -1980,7 +2071,7 @@ class _NotePageState extends ConsumerState<NotePage> {
       ],
     );
     if (!mounted) return;
-    if (action == 'search') openPage(context, const SearchPage());
+    if (action == 'search') _openNoteSearch();
     if (action == 'export') await _export();
     if (action == 'ai') await _ai();
     if (action == 'quiz') await _quiz();

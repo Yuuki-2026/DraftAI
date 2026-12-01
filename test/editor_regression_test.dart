@@ -24,6 +24,7 @@ Future<MemoryNotes> openEditor(
   WidgetTester tester, {
   bool edit = true,
   String text = 'Base',
+  String document = '',
   AiService? ai,
 }) async {
   tester.view.physicalSize = const Size(500, 1100);
@@ -37,6 +38,7 @@ Future<MemoryNotes> openEditor(
     folderId: 'f',
     title: _noteTitle,
     plainText: text,
+    document: document,
     createdAt: _originalDate,
     updatedAt: _originalDate,
   );
@@ -390,6 +392,42 @@ void main() {
     await tester.tap(find.text('Editar'));
     await tester.pumpAndSettle();
     expect(find.text(titleError), findsNothing);
+  });
+
+  testWidgets('Busca y recorre coincidencias solo dentro del apunte', (
+    tester,
+  ) async {
+    await openEditor(
+      tester,
+      edit: false,
+      document:
+          '[{"insert":"Me","attributes":{"bold":true}},{"insert":"moria virtual.\\n"},'
+          '{"insert":{"draftai-table":"{\\"rows\\":[[\\"Otra MEMORIA\\"]] }"}},'
+          '{"insert":"\\nApuntes.\\n"}]',
+    );
+    await tester.tap(find.byTooltip('Buscar en este apunte'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'memoria');
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 2'), findsOneWidget);
+    await tester.tap(find.byTooltip('Coincidencia siguiente'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 2'), findsOneWidget);
+    await tester.tap(find.byTooltip('Coincidencia anterior'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 2'), findsOneWidget);
+    await tester.tap(find.byTooltip('Volver'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byType(NoteReader), findsOneWidget);
+    await tester.tap(find.text('Más'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Encontrar texto clave'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'ausente');
+    await tester.pumpAndSettle();
+    expect(find.text('0 / 0'), findsOneWidget);
+    expect(find.byType(NoteReader), findsOneWidget);
   });
 
   testWidgets('save is explicit; back exits reading before leaving the note', (
