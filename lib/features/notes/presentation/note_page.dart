@@ -511,14 +511,7 @@ class _NotePageState extends ConsumerState<NotePage> {
                 )
               : null,
           actions: [
-            if (!editing) ...[
-              IconButton(
-                tooltip: tr(context, 'Buscar en este apunte'),
-                onPressed: _openNoteSearch,
-                icon: const Icon(Icons.search),
-              ),
-              const HeaderSearchActions(showSearch: false),
-            ],
+            if (!editing) HeaderSearchActions(onSearch: _openNoteSearch),
             if (editing)
               IconButton(
                 tooltip: tr(context, 'Insertar'),

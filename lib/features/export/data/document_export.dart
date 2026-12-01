@@ -264,7 +264,6 @@ class DocumentExport
     }
   }
 
-  @override
   List<List<String>> _tableRows(String data) {
     final rows = NoteDocument.tableRows(data);
     final columns = rows.fold<int>(
@@ -305,8 +304,9 @@ class DocumentExport
             .replaceAll(RegExp(r'\r?\n'), '<br>'),
       );
       out.writeln('| ${cells.join(' | ')} |');
-      if (index == 0)
+      if (index == 0) {
         out.writeln('| ${List.filled(row.length, '---').join(' | ')} |');
+      }
     }
   }
 
@@ -370,6 +370,7 @@ class DocumentExport
     out.write('</w:tbl>');
   }
 
+  @override
   String plainText(List<Note> notes, {required bool markdown}) {
     final documents = <String>[];
     for (final note in notes) {

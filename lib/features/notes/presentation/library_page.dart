@@ -2276,7 +2276,8 @@ class _HueSpectrumSlider extends StatelessWidget {
 
 class HeaderSearchActions extends StatelessWidget {
   final bool showSearch;
-  const HeaderSearchActions({super.key, this.showSearch = true});
+  final VoidCallback? onSearch;
+  const HeaderSearchActions({super.key, this.showSearch = true, this.onSearch});
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
@@ -2293,8 +2294,12 @@ class HeaderSearchActions extends StatelessWidget {
             children: [
               IconButton(
                 visualDensity: VisualDensity.compact,
-                tooltip: tr(context, 'Buscar'),
-                onPressed: () => openPage(context, const SearchPage()),
+                tooltip: tr(
+                  context,
+                  onSearch == null ? 'Buscar' : 'Buscar en este apunte',
+                ),
+                onPressed:
+                    onSearch ?? () => openPage(context, const SearchPage()),
                 icon: const Icon(Icons.search, size: 18),
               ),
               IconButton(
