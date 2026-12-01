@@ -868,6 +868,8 @@ const extraEnglish = <String, String>{
   'La IA devolvió índices de fuentes no válidos.':
       'The AI returned invalid source indices.',
   'Sin destino sugerido': 'No suggested destination',
+  'Elige un apunte': 'Choose a note',
+  'Se enviarán {sources} fuentes, los nombres de tus carpetas y los títulos y temas de tus apuntes al servicio de IA. Se procesarán en {groups} grupos. Revisarás cada destino antes de guardar.': 'This will send {sources} sources, your folder names, and your note titles and topics to the AI service. They will be processed in {groups} groups. You can review each destination before saving.',
   'Elige un destino para cada fuente seleccionada.':
       'Choose a destination for each selected source.',
   'Falta un resultado por fuente.':
@@ -989,12 +991,6 @@ String _dynamicEnglish(String value) {
   if (inRange != null) return '${inRange[1]} notes in range';
   final sources = RegExp(r'^(\d+) fuentes en este grupo$').firstMatch(value);
   if (sources != null) return '${sources[1]} sources in this group';
-  final sourceConfirmation = RegExp(
-    r'^Se enviarán (\d+) fuentes y los nombres de tus carpetas/apuntes al servicio de IA\. Se procesarán en (\d+) grupos de hasta 5\. Revisarás cada destino antes de guardar\.$',
-  ).firstMatch(value);
-  if (sourceConfirmation != null) {
-    return 'This will send ${sourceConfirmation[1]} sources and your folder and note names to the AI service. They will be processed in ${sourceConfirmation[2]} groups of up to 5. You can review each destination before saving.';
-  }
   final countOf = RegExp(r'^(\d+) / (\d+)$').firstMatch(value);
   if (countOf != null) return '${countOf[1]} of ${countOf[2]}';
   final quota = RegExp(r'^(\d+) de (\d+) usos · (\d+) disponibles$')

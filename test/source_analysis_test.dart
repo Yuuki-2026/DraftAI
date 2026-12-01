@@ -96,6 +96,45 @@ void main() {
     },
   );
 
+  test(
+    'Conserva la carpeta sin inventar un apunte ante una coincidencia ambigua',
+    () {
+      const folder = Folder('study', 'Sistemas Operativos', 0xffffffff);
+      final date = DateTime(2026, 11, 30);
+      final note = Note(
+        id: 'memory',
+        folderId: folder.id,
+        title: 'Unidad 3',
+        topic: 'Memoria virtual',
+        createdAt: date,
+        updatedAt: date,
+      );
+      final library = Library([folder], [], [note, note.copyWith(id: 'other')]);
+      final file = _textFile('uno.txt');
+      const ambiguous = AnalysisProposal(
+        text: 'Paginación',
+        summary: 'La memoria se divide en páginas.',
+        title: 'Memoria virtual',
+        topic: 'Paginación',
+        folderName: 'Sistemas Operativos',
+        noteTitle: 'Unidad 3',
+      );
+      final draft = SourceDraft(file, ambiguous, library);
+      expect(draft.folderId, folder.id);
+      expect(draft.noteId, isNull);
+      expect(draft.noteTitle, isEmpty);
+      expect(draft.include, isFalse);
+
+      final matched = SourceDraft(
+        file,
+        ambiguous,
+        Library([folder], [], [note]),
+      );
+      expect(matched.noteId, note.id);
+      expect(matched.include, isTrue);
+    },
+  );
+
   testWidgets('El análisis respeta los índices y exige un destino válido', (
     tester,
   ) async {
@@ -184,14 +223,16 @@ void main() {
     expect(academic.noteId, isNull);
     expect(academic.hasDestination, isFalse);
     expect(nonacademic.file.name, 'lista.txt');
-    expect(nonacademic.summary, 'Resumen de lista');
+    expect(nonacademic.summary, isEmpty);
     expect(nonacademic.folderId, isNull);
     expect(nonacademic.noteId, isNull);
     expect(nonacademic.include, isFalse);
 
     await tester.pumpWidget(screen(SourceReviewPage(drafts: drafts!)));
     await tester.pumpAndSettle();
-    expect(find.text('Sin destino sugerido'), findsNWidgets(2));
+    expect(find.text('Sin destino sugerido'), findsOneWidget);
+    expect(find.text(study.name), findsOneWidget);
+    expect(find.text('Elige un apunte'), findsOneWidget);
     await tester.tap(find.byType(Checkbox).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continuar y organizar lote'));

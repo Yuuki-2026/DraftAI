@@ -17,11 +17,16 @@ class SourceDraft {
       summary = proposal?.summary ?? '',
       include = proposal == null {
     final suggestion = proposal;
-    if (suggestion == null || !suggestion.academic || !suggestion.readable) {
+    if (suggestion == null) return;
+    if (!suggestion.academic || !suggestion.readable) {
+      summary = '';
       return;
     }
 
-    final note = lib.active.where((n) => n.id == suggestion.noteId).firstOrNull;
+    final activeNotes = lib.active;
+    final note = activeNotes
+        .where((n) => n.id == suggestion.noteId)
+        .firstOrNull;
     final name = FolderNames.key(suggestion.folderName);
     final folder =
         lib.folders.where((f) => f.id == suggestion.folderId).firstOrNull ??
@@ -35,14 +40,25 @@ class SourceDraft {
     }
     folderId = folder.id;
     folderName = folder.name;
-    if (suggestion.noteId.isNotEmpty && note?.folderId != folder.id) {
-      return;
+    if (note != null && note.folderId == folder.id) {
+      noteId = note.id;
+      noteTitle = note.title;
+    } else if (suggestion.noteId.isEmpty &&
+        suggestion.noteTitle.trim().isNotEmpty) {
+      final title = suggestion.noteTitle.trim().toLowerCase();
+      final matches = activeNotes
+          .where(
+            (item) =>
+                item.folderId == folder.id &&
+                item.title.trim().toLowerCase() == title,
+          )
+          .take(2)
+          .toList();
+      if (matches.length == 1) {
+        noteId = matches.single.id;
+        noteTitle = matches.single.title;
+      }
     }
-    noteId = note?.id;
-    final hintedTitle = suggestion.noteTitle.trim();
-    noteTitle =
-        note?.title ??
-        (hintedTitle.isEmpty ? suggestion.title.trim() : hintedTitle);
     include = hasDestination;
   }
 

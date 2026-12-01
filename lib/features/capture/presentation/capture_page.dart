@@ -82,12 +82,17 @@ class _CaptureState extends ConsumerState<CapturePage> {
               'De cada PDF se enviarán como imágenes hasta las primeras {pages} páginas.',
             ).replaceFirst('{pages}', '${SourceAnalysisLimits.pdfPages}')
           : '';
+      final consent =
+          tr(
+                context,
+                'Se enviarán {sources} fuentes, los nombres de tus carpetas y los títulos y temas de tus apuntes al servicio de IA. Se procesarán en {groups} grupos. Revisarás cada destino antes de guardar.',
+              )
+              .replaceFirst('{sources}', '${pendingFiles.length}')
+              .replaceFirst('{groups}', '${groups.length}');
       if (!await confirm(
         context,
         'Analizar fuentes',
-        'Se enviarán ${pendingFiles.length} fuentes y los nombres de tus carpetas/apuntes al servicio de IA. '
-            'Se procesarán en ${groups.length} grupos de hasta 5. Revisarás cada destino antes de guardar.'
-            '${pdfHint.isEmpty ? '' : '\n\n$pdfHint'}',
+        '$consent${pdfHint.isEmpty ? '' : '\n\n$pdfHint'}',
       )) {
         return;
       }

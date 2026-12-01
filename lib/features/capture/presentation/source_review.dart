@@ -449,13 +449,18 @@ class _ReviewState extends ConsumerState<SourceReviewPage> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  if (d.hasDestination) ...[
+                  if (d.folderId != null || d.folderName.trim().isNotEmpty) ...[
                     Text(
                       _folder(d, lib),
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 4),
-                    Text(_note(d, lib), style: const TextStyle(fontSize: 12)),
+                    Text(
+                      d.hasDestination
+                          ? _note(d, lib)
+                          : tr(context, 'Elige un apunte'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
                   ] else
                     Text(tr(context, 'Sin destino sugerido')),
                 ],
