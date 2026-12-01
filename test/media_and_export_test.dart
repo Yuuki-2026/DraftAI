@@ -1,7 +1,4 @@
 import 'dart:convert';
-
-import 'package:flutter/services.dart';
-
 import 'dart:io';
 
 import 'package:archive/archive.dart';
@@ -25,8 +22,11 @@ void main() {
           await VaultCipher.open(MemorySecureStore()),
           () => 'test_image_${mediaId++}',
         );
-        final bytes = (await rootBundle.load('assets/images/logo.png')).buffer
-            .asUint8List();
+        // A 12 × 8 PNG keeps the aspect-ratio check independent of the app logo.
+        final bytes = base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAwAAAAICAIAAABChommAAAAFUlEQVR42mMUM5'
+          '/DQAgwMRABhrciABWHAPlc6PsDAAAAAElFTkSuQmCC',
+        );
         final attachment = await media.store(
           PickedFile('image.png', 'image/png', bytes),
         );
@@ -62,7 +62,7 @@ void main() {
             '<w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"',
           ),
         );
-        _expectWordImageProportions(xml, 512 / 520);
+        _expectWordImageProportions(xml, 12 / 8);
         expect(zip.findFile('word/media/image1.png'), isNotNull);
         final webp = await media.store(
           PickedFile(
