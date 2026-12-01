@@ -1236,6 +1236,9 @@ class _StoragePageState extends ConsumerState<StoragePage> {
 }
 
 class AboutPage extends StatelessWidget {
+  static const _version = '0.2.3-beta.9';
+  static const _build = 15;
+
   const AboutPage({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -1260,7 +1263,7 @@ class AboutPage extends StatelessWidget {
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
               ),
             ),
-            Center(child: Meta(tr(context, 'Versión 0.2.3-beta.5 · Build 11'))),
+            Center(child: Meta(tr(context, 'Versión $_version · Build $_build'))),
             SizedBox(height: 20),
             Surface(
               child: Wrap(
@@ -1298,7 +1301,7 @@ class AboutPage extends StatelessWidget {
               onTap: () => showLicensePage(
                 context: context,
                 applicationName: 'DraftAI',
-                applicationVersion: '0.2.3-beta.5',
+                applicationVersion: _version,
               ),
             ),
             SizedBox(height: 24),

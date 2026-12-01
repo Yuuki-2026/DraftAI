@@ -22,7 +22,7 @@ El análisis directo admite texto e imágenes JPEG, PNG, WebP y GIF cuando el mo
 Firebase Authentication identifica cada cuenta. Invitado y cada cuenta tienen una bóveda independiente cifrada en el teléfono. Si se confirma el traslado de apuntes de Invitado, DraftAI copia y verifica los apuntes, los adjuntos y el historial antes de limpiar esa biblioteca. Las bibliotecas se guardan localmente.
 
 ## Firma Android
-Las betas 5 a 8 comparten el certificado de las versiones anteriores a la beta 4. Puedes instalar la beta 8 sobre las betas 5, 6 y 7 y conservar tus apuntes. Android requiere una instalación limpia si tienes beta 4. Desinstalar la beta 4 borra sus apuntes locales. Puedes probar en otro dispositivo y mantener la beta 4 instalada donde ya tienes tus apuntes.
+Las betas 5 a 9 comparten el certificado de las versiones anteriores a la beta 4. Puedes instalar la beta 9 sobre las betas 5 a 8 y conservar tus apuntes. Android requiere una instalación limpia si tienes beta 4. Desinstalar la beta 4 borra sus apuntes locales. Puedes probar en otro dispositivo y mantener la beta 4 instalada donde ya tienes tus apuntes.
 
 La configuración local de Firebase incluye la firma de beta 4. Para validar Google en las betas 5 a 8, registra su huella SHA-1 y actualiza la configuración de Firebase. Invitado permite probar la biblioteca y conectar la IA con tu propia clave.
 
