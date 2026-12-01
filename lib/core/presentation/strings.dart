@@ -84,6 +84,20 @@ const english = <String, String>{
   "El cambio de icono solo está disponible en Android.":
       "Changing the app icon is only available on Android.",
   "Cuestionario": "Quiz",
+  'Dificultad': 'Difficulty',
+  'Fácil': 'Easy',
+  'Intermedia': 'Intermediate',
+  'Difícil': 'Hard',
+  'Contenido del cuestionario': 'Quiz content',
+  'Todo el apunte': 'Entire note',
+  'Elige al menos una fecha.': 'Choose at least one date.',
+  'Selecciona temas o fechas que incluyan texto.':
+      'Choose topics or dates that include text.',
+  'Se enviará solo el texto elegido al servicio de IA.':
+      'Only the selected text will be sent to the AI service.',
+  'Generar cuestionario': 'Generate quiz',
+  'Este servicio no admite elegir la dificultad.':
+      'This service does not support choosing the difficulty.',
   "Cuestionario creado localmente a partir del texto del apunte.":
       "Quiz created locally from the note text.",
   "Repasar con preguntas de este apunte":

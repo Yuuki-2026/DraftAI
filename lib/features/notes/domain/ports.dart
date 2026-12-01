@@ -117,6 +117,8 @@ abstract interface class AiRunMetadata {
   bool get lastWasDemonstration;
 }
 
+enum AiQuizDifficulty { easy, intermediate, hard }
+
 class AiQuizQuestion {
   final String prompt;
   final List<String> options;
@@ -145,7 +147,10 @@ abstract interface class AiService {
   void cancel();
   bool get configured;
   Future<String> transform(String text, AiAction action);
-  Future<List<AiQuizQuestion>> generateQuiz(String text);
+  Future<List<AiQuizQuestion>> generateQuiz(
+    String text, {
+    AiQuizDifficulty difficulty = AiQuizDifficulty.intermediate,
+  });
   Future<AnalysisProposal> analyze(List<PickedFile> files, Library library);
 }
 

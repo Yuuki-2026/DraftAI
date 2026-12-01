@@ -20,6 +20,7 @@ import 'rich_ai_text.dart';
 import 'note_reader.dart';
 import 'note_tags_editor.dart';
 import 'note_quiz.dart';
+import 'note_quiz_setup.dart';
 import 'paper_pattern.dart';
 import '../domain/ports.dart';
 import '../../ai/presentation/connection_dialog.dart';
@@ -966,6 +967,9 @@ class _NotePageState extends ConsumerState<NotePage> {
 
   Future<void> _quiz() async {
     if (!await _resolveChanges() || !mounted) return;
+    final note = _snapshot();
+    final setup = await showNoteQuizSetup(context, note);
+    if (setup == null || !mounted) return;
     final service = ref.read(aiPort);
     if (!service.configured) {
       if (service is! AiConnection ||
@@ -974,15 +978,14 @@ class _NotePageState extends ConsumerState<NotePage> {
       }
       if (!mounted) return;
     }
-    if (!await confirm(
+    openPage(
       context,
-      'Procesar con IA',
-      'Se enviará el texto del apunte al servicio de IA para preparar preguntas. ¿Continuar?',
-    )) {
-      return;
-    }
-    if (!mounted) return;
-    openPage(context, NoteQuizPage(note: _snapshot()));
+      NoteQuizPage(
+        noteTitle: note.title,
+        text: setup.text,
+        difficulty: setup.difficulty,
+      ),
+    );
   }
 
   Future<void> _trashNote() async {

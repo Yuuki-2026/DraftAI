@@ -4,13 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/presentation/design.dart';
 import '../../../core/presentation/strings.dart';
 import '../domain/entities.dart';
-import '../domain/note_document.dart';
 import '../domain/ports.dart';
 import 'controller.dart';
+import 'note_reader.dart' show NoteMathText;
 
 class NoteQuizPage extends ConsumerStatefulWidget {
-  final Note note;
-  const NoteQuizPage({super.key, required this.note});
+  final String noteTitle, text;
+  final AiQuizDifficulty difficulty;
+  const NoteQuizPage({
+    super.key,
+    required this.noteTitle,
+    required this.text,
+    required this.difficulty,
+  });
 
   @override
   ConsumerState<NoteQuizPage> createState() => _NoteQuizPageState();
@@ -29,31 +35,18 @@ class _NoteQuizPageState extends ConsumerState<NoteQuizPage> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _generate());
-  }
-
-  String _sourceText() {
-    final stored = widget.note.plainText.trim();
-    if (stored.isNotEmpty) return stored;
-    return NoteDocument.delta(widget.note)
-        .where((operation) => operation['insert'] is String)
-        .map((operation) => operation['insert'] as String)
-        .join()
-        .replaceAll('\uFFFC', ' ')
-        .trim();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _generate();
+    });
   }
 
   Future<void> _generate() async {
-    if (!loading && mounted) setState(() => loading = true);
+    if (!loading) setState(() => loading = true);
     error = null;
     try {
-      final text = _sourceText();
-      if (text.isEmpty) {
-        throw const AppFailure(
-          'Añade texto al apunte para crear un cuestionario.',
-        );
-      }
-      final generated = await ref.read(aiPort).generateQuiz(text);
+      final generated = await ref
+          .read(aiPort)
+          .generateQuiz(widget.text, difficulty: widget.difficulty);
       if (generated.isEmpty) {
         throw const AppFailure(
           'La IA no encontró material para crear preguntas.',
@@ -129,7 +122,7 @@ class _NoteQuizPageState extends ConsumerState<NoteQuizPage> {
               : ListView(
                   padding: const EdgeInsets.symmetric(vertical: 20),
                   children: [
-                    Meta(widget.note.title),
+                    Meta(widget.noteTitle),
                     const SizedBox(height: 5),
                     Meta('${tr(context, 'Generado con IA')} · $model'),
                     const SizedBox(height: 18),
@@ -148,7 +141,7 @@ class _NoteQuizPageState extends ConsumerState<NoteQuizPage> {
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                           const SizedBox(height: 10),
-                          Text(
+                          NoteMathText(
                             questions[current].prompt,
                             style: Theme.of(context).textTheme.bodyLarge,
                           ),
@@ -177,7 +170,9 @@ class _NoteQuizPageState extends ConsumerState<NoteQuizPage> {
                           child: Row(
                             children: [
                               Expanded(
-                                child: Text(questions[current].options[i]),
+                                child: NoteMathText(
+                                  questions[current].options[i],
+                                ),
                               ),
                               if (answered && i == _correctIndex)
                                 Icon(Icons.check_circle, color: colors.primary)
@@ -189,7 +184,7 @@ class _NoteQuizPageState extends ConsumerState<NoteQuizPage> {
                       ),
                     if (answered) ...[
                       const SizedBox(height: 4),
-                      Text(
+                      NoteMathText(
                         selected == _correctIndex
                             ? tr(context, 'Respuesta correcta.')
                             : '${tr(context, 'Respuesta correcta:')} ${questions[current].options[_correctIndex]}',
@@ -202,7 +197,7 @@ class _NoteQuizPageState extends ConsumerState<NoteQuizPage> {
                       ),
                       if (questions[current].explanation.isNotEmpty) ...[
                         const SizedBox(height: 8),
-                        Text(questions[current].explanation),
+                        NoteMathText(questions[current].explanation),
                       ],
                       const SizedBox(height: 16),
                       FilledButton.icon(

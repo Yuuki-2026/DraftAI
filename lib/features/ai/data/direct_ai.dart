@@ -193,17 +193,31 @@ class DirectAi implements AiService, AiRunMetadata {
   }
 
   @override
-  Future<List<AiQuizQuestion>> generateQuiz(String text) async {
+  Future<List<AiQuizQuestion>> generateQuiz(
+    String text, {
+    AiQuizDifficulty difficulty = AiQuizDifficulty.intermediate,
+  }) async {
     if (text.trim().isEmpty || text.length > aiTextCharacterLimit) {
       throw const AppFailure(
         'El apunte debe tener texto y no superar 12000 caracteres.',
       );
     }
+    final instruction = switch (difficulty) {
+      AiQuizDifficulty.easy => 'Pregunta por definiciones y hechos básicos.',
+      AiQuizDifficulty.intermediate =>
+        'Pide aplicar un concepto o distinguir ideas cercanas.',
+      AiQuizDifficulty.hard =>
+        'Pide razonar en varios pasos o combinar conceptos de la fuente.',
+    };
     final response = await _complete([
       {
         'role': 'system',
         'content':
-            '$_notesOnly Crea de 3 a 5 preguntas de opción múltiple en español basadas únicamente en el apunte. Responde solo JSON válido, sin Markdown, con esta estructura: {"questions":[{"question":"...","options":["...","...","...","..."],"answerIndex":0,"explanation":"..."}]}. Cada pregunta debe tener cuatro opciones distintas y una respuesta correcta.',
+            '$_notesOnly Crea de 3 a 5 preguntas de opción múltiple únicamente con el material seleccionado. '
+            'Conserva su idioma. $instruction Cada pregunta debe tener cuatro opciones distintas y '
+            'una respuesta correcta. Explica brevemente por qué es correcta y muestra el paso '
+            'clave si hay cálculo. Devuelve solo JSON válido con esta estructura: '
+            '{"questions":[{"question":"...","options":["...","...","...","..."],"answerIndex":0,"explanation":"..."}]}.',
       },
       {'role': 'user', 'content': text},
     ]);

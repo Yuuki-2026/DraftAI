@@ -160,8 +160,10 @@ abstract final class NoteSections {
     Set<String>? topics,
     DateTime? from,
     DateTime? until,
+    bool textOnly = false,
   }) {
     final chosen = read(note).where((s) {
+      if (textOnly && s.text.isEmpty) return false;
       if (topics != null && !topics.contains(s.id)) return false;
       final day = DateTime(s.date.year, s.date.month, s.date.day);
       return (from == null ||

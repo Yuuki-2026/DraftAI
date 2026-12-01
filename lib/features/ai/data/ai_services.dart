@@ -30,7 +30,10 @@ class DemonstrationAi implements AiService {
   }
 
   @override
-  Future<List<AiQuizQuestion>> generateQuiz(String text) async {
+  Future<List<AiQuizQuestion>> generateQuiz(
+    String text, {
+    AiQuizDifficulty difficulty = AiQuizDifficulty.intermediate,
+  }) async {
     throw const AppFailure('Conecta la IA para generar un cuestionario.');
   }
 
@@ -184,11 +187,17 @@ class RemoteAi implements AiService, AiRunMetadata, AiAccessProvider {
   }
 
   @override
-  Future<List<AiQuizQuestion>> generateQuiz(String text) async {
+  Future<List<AiQuizQuestion>> generateQuiz(
+    String text, {
+    AiQuizDifficulty difficulty = AiQuizDifficulty.intermediate,
+  }) async {
     if (text.trim().isEmpty || text.length > aiTextCharacterLimit) {
       throw const AppFailure(
         'El apunte debe tener texto y no superar 12000 caracteres.',
       );
+    }
+    if (difficulty != AiQuizDifficulty.intermediate) {
+      throw const AppFailure('Este servicio no admite elegir la dificultad.');
     }
     final response = await _post('v1/transform', {
       'text': text,
