@@ -139,6 +139,8 @@ bool aiWasDemo(AiService service) => service is AiRunMetadata
     ? (service as AiRunMetadata).lastWasDemonstration
     : !service.configured;
 
+const aiTextCharacterLimit = 12000;
+
 abstract interface class AiService {
   void cancel();
   bool get configured;

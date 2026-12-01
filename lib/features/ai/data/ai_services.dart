@@ -119,8 +119,7 @@ class RemoteAi implements AiService, AiRunMetadata, AiAccessProvider {
           error = jsonDecode(response.body) as Map<String, dynamic>;
         } catch (_) {}
         const allowed = {
-          'provider_configuration':
-              'El servicio de IA no está configurado correctamente. Inténtalo más tarde.',
+          'provider_configuration': 'El servicio de IA no está configurado correctamente. Inténtalo más tarde.',
           'provider_quota':
               'La cuenta del proveedor no tiene saldo disponible.',
           'pro_unavailable': 'Falta configurar la clave Pro en el servidor.',
@@ -138,7 +137,8 @@ class RemoteAi implements AiService, AiRunMetadata, AiAccessProvider {
 
           'content_blocked': 'Esta función no puede crear o mejorar instrucciones para causar daño. Puedes trabajar con apuntes educativos seguros.',
           'daily_limit': 'Alcanzaste el límite diario. Vuelve mañana.',
-          'global_limit': 'El servicio de IA alcanzó su límite diario. Vuelve mañana.',
+          'global_limit':
+              'El servicio de IA alcanzó su límite diario. Vuelve mañana.',
           'pair_required':
               'Vuelve a conectar este dispositivo al servidor de prueba.',
           'pro_required': 'La lectura de imágenes necesita habilitación Pro en el servidor de prueba.',
@@ -169,7 +169,7 @@ class RemoteAi implements AiService, AiRunMetadata, AiAccessProvider {
 
   @override
   Future<String> transform(String text, AiAction action) async {
-    if (text.trim().isEmpty || text.length > 12000) {
+    if (text.trim().isEmpty || text.length > aiTextCharacterLimit) {
       throw const AppFailure('Selecciona texto de hasta 12000 caracteres.');
     }
     final j = await _post('v1/transform', {
@@ -185,7 +185,7 @@ class RemoteAi implements AiService, AiRunMetadata, AiAccessProvider {
 
   @override
   Future<List<AiQuizQuestion>> generateQuiz(String text) async {
-    if (text.trim().isEmpty || text.length > 12000) {
+    if (text.trim().isEmpty || text.length > aiTextCharacterLimit) {
       throw const AppFailure(
         'El apunte debe tener texto y no superar 12000 caracteres.',
       );

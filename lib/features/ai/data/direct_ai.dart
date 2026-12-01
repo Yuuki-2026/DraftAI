@@ -162,11 +162,11 @@ class DirectAi implements AiService, AiRunMetadata {
 
   @override
   Future<String> transform(String text, AiAction action) async {
-    if (text.trim().isEmpty || text.length > 12000) {
+    if (text.trim().isEmpty || text.length > aiTextCharacterLimit) {
       throw const AppFailure('Selecciona texto de hasta 12000 caracteres.');
     }
     final instruction = action == AiAction.summarize
-        ? 'Resume el apunte en español con ideas principales claras. Conserva datos, fórmulas y términos importantes. No inventes información. Devuelve solo el resumen.'
+        ? 'Resume solo el material seleccionado para estudiar. Mantén el idioma original de cada fuente. Conserva los datos, términos y fórmulas LaTeX relevantes con sus delimitadores. Si hay varios temas, sepáralos con encabezados claros. Aclara solo lo necesario usando el material suministrado. Usa viñetas cuando ayuden a leer. Devuelve solo el resumen, sin preámbulos ni ofrecimientos.'
         : 'Mejora la redacción en el idioma original del apunte. Conserva su significado, datos, términos y fórmulas LaTeX con sus delimitadores. Aclara lo necesario para estudiar sin añadir hechos no sustentados. Usa negritas, encabezados o viñetas de Markdown cuando ayuden a leer. Devuelve solo el texto editado, sin preámbulos ni ofrecimientos.';
     return _complete([
       {'role': 'system', 'content': '$_notesOnly $instruction'},
@@ -176,7 +176,7 @@ class DirectAi implements AiService, AiRunMetadata {
 
   @override
   Future<List<AiQuizQuestion>> generateQuiz(String text) async {
-    if (text.trim().isEmpty || text.length > 12000) {
+    if (text.trim().isEmpty || text.length > aiTextCharacterLimit) {
       throw const AppFailure(
         'El apunte debe tener texto y no superar 12000 caracteres.',
       );

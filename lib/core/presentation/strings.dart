@@ -665,6 +665,7 @@ const extraEnglish = <String, String>{
   "Se enviará únicamente el texto seleccionado al servicio de IA. ¿Continuar?":
       "Only the selected text will be sent to the AI service. Continue?",
   "Se enviarán las imágenes al proveedor para transcribir su contenido. Revisarás la propuesta antes de guardar.": "Images will be sent to the provider for transcription. You can review the result before saving.",
+  'La selección supera los {limit} caracteres. Elige menos temas o acota las fechas.': 'The selection exceeds {limit} characters. Select fewer topics or narrow the date range.',
   "Selecciona al menos un apunte con texto.":
       "Select at least one note containing text.",
   "Selecciona hasta 5 imágenes para su lectura.":

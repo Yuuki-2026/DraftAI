@@ -75,17 +75,12 @@ class _AiPageState extends ConsumerState<AiPage> {
           .toList();
 
   Future<void> _generate(Library lib) async {
-    if (from != null && until != null && from!.isAfter(until!)) {
+    if (byDates &&
+        from != null &&
+        until != null &&
+        DateUtils.dateOnly(from!).isAfter(DateUtils.dateOnly(until!))) {
       message(context, 'La fecha inicial debe ser anterior a la fecha final.');
       return;
-    }
-    if (!external && !ref.read(aiPort).configured) {
-      final service = ref.read(aiPort);
-      if (service is! AiConnection ||
-          !await connectAiDialog(context, service as AiConnection)) {
-        return;
-      }
-      if (!mounted) return;
     }
     final notes = _notes(lib);
     if (notes.isEmpty) {
@@ -95,6 +90,25 @@ class _AiPageState extends ConsumerState<AiPage> {
     if (external) {
       setState(() => result = ContextPrompt.build(notes, instruction));
       return;
+    }
+    final text = notes.map((n) => '${n.title}\n${n.plainText}').join('\n\n');
+    if (text.length > aiTextCharacterLimit) {
+      message(
+        context,
+        tr(
+          context,
+          'La selección supera los {limit} caracteres. Elige menos temas o acota las fechas.',
+        ).replaceFirst('{limit}', '$aiTextCharacterLimit'),
+      );
+      return;
+    }
+    if (!ref.read(aiPort).configured) {
+      final service = ref.read(aiPort);
+      if (service is! AiConnection ||
+          !await connectAiDialog(context, service as AiConnection)) {
+        return;
+      }
+      if (!mounted) return;
     }
     if (ref.read(aiPort).configured &&
         !await confirm(
@@ -107,7 +121,6 @@ class _AiPageState extends ConsumerState<AiPage> {
     if (!mounted) return;
     setState(() => busy = true);
     await runAction(context, () async {
-      final text = notes.map((n) => '${n.title}\n${n.plainText}').join('\n\n');
       final value = await ref
           .read(controllerProvider.notifier)
           .transform(text, AiAction.summarize);
