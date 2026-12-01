@@ -137,16 +137,7 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(18),
-                    child: Image.asset(
-                      'assets/images/logo.png',
-                      width: 82,
-                      height: 82,
-                    ),
-                  ),
-                ),
+                Center(child: DraftAiLogo(size: 82)),
                 SizedBox(height: 16),
                 Text(
                   tr(context, 'DraftAI'),
@@ -1236,8 +1227,8 @@ class _StoragePageState extends ConsumerState<StoragePage> {
 }
 
 class AboutPage extends StatelessWidget {
-  static const _version = '0.2.3-beta.9';
-  static const _build = 15;
+  static const _version = '0.2.3-beta.10';
+  static const _build = 16;
 
   const AboutPage({super.key});
   @override
@@ -1249,13 +1240,7 @@ class AboutPage extends StatelessWidget {
         child: ListView(
           children: [
             SizedBox(height: 20),
-            Center(
-              child: Image.asset(
-                'assets/images/logo.png',
-                width: 70,
-                height: 70,
-              ),
-            ),
+            Center(child: DraftAiLogo(size: 70)),
             SizedBox(height: 14),
             Center(
               child: Text(
@@ -1263,7 +1248,9 @@ class AboutPage extends StatelessWidget {
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
               ),
             ),
-            Center(child: Meta(tr(context, 'Versión $_version · Build $_build'))),
+            Center(
+              child: Meta(tr(context, 'Versión $_version · Build $_build')),
+            ),
             SizedBox(height: 20),
             Surface(
               child: Wrap(

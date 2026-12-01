@@ -236,7 +236,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Image.asset('assets/images/logo.png', width: 29, height: 29),
+                  const DraftAiLogo(size: 29),
                   SizedBox(width: 8),
                   Flexible(
                     child: Text(

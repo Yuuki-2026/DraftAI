@@ -338,3 +338,14 @@ class FolderGlyph extends StatelessWidget {
     ),
   );
 }
+
+class DraftAiLogo extends StatelessWidget {
+  final double size;
+  const DraftAiLogo({super.key, required this.size});
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(size * .22),
+    child: Image.asset('assets/images/logo.png', width: size, height: size),
+  );
+}
