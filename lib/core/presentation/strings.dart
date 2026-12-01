@@ -477,7 +477,7 @@ const extraEnglish = <String, String>{
   'ejemplos cargados': 'samples loaded',
   'ejemplos eliminados': 'samples removed',
   'Se eliminarán solo las notas de ejemplo, incluidos los cambios que les hayas hecho. Tus notas propias se conservan.': 'Only sample notes, including your changes to them, will be removed. Your own notes are preserved.',
-  'Carga 120 notas ficticias en 8 carpetas, 24 temas y fechas de los últimos ocho meses, con imágenes, PDF y textos para probar edición, lectura, IA y exportación. La instalación inicial permanece vacía hasta que lo solicites.': 'Load 120 fictional notes in 8 folders, with 24 topics and dates across eight months, including images, PDF and text to try editing, reading, AI and export. New installations remain empty until you request samples.',
+  'Carga 15 apuntes de ejemplo en 5 carpetas, con temas, fechas, imágenes y PDF. Tu biblioteca se mantiene vacía hasta que cargues los ejemplos o crees apuntes.': 'Load 15 sample notes in 5 folders, with topics, dates, images and PDFs. Your library stays empty until you load the samples or create notes.',
   'Categoría': 'Category',
   'el inicio': 'the beginning',
   'hoy': 'today',

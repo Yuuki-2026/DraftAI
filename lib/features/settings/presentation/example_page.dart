@@ -61,7 +61,7 @@ class _ExampleState extends ConsumerState<ExamplePage> {
               Text(
                 tr(
                   context,
-                  'Carga 120 notas ficticias en 8 carpetas, 24 temas y fechas de los últimos ocho meses, con imágenes, PDF y textos para probar edición, lectura, IA y exportación. La instalación inicial permanece vacía hasta que lo solicites.',
+                  'Carga 15 apuntes de ejemplo en 5 carpetas, con temas, fechas, imágenes y PDF. Tu biblioteca se mantiene vacía hasta que cargues los ejemplos o crees apuntes.',
                 ),
               ),
               const SizedBox(height: 20),
