@@ -858,6 +858,11 @@ const extraEnglish = <String, String>{
   'Espera a que termine la operación actual.':
       'Wait for the current operation to finish.',
   'Falta la clave de los datos existentes. No se reemplazará ni borrará tu biblioteca.': 'The key for existing data is missing. Your library will not be replaced or deleted.',
+  'La IA devolvió índices de fuentes no válidos.':
+      'The AI returned invalid source indices.',
+  'Sin destino sugerido': 'No suggested destination',
+  'Elige un destino para cada fuente seleccionada.':
+      'Choose a destination for each selected source.',
   'Falta un resultado por fuente.':
       'A result is missing for one of the sources.',
   'Faltan resultados de algunas fuentes.': 'Some sources are missing results.',

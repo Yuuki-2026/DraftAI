@@ -254,7 +254,7 @@ class DirectAi implements AiService, AiRunMetadata {
     }
     final content = <Map<String, Object?>>[];
     const task =
-        '$_notesOnly Analiza cada fuente por separado en español. Extrae fielmente el texto visible y genera un título, tema y resumen breve. No inventes contenido ni fuerces una carpeta si no coincide. Devuelve solo JSON válido con la estructura {"items":[{"sourceIndex":0,"text":"...","summary":"...","title":"...","topic":"...","folderName":"","folderId":"","noteId":"","noteTitle":"","reason":"...","academic":true,"readable":true,"partial":false}]}. Incluye exactamente un elemento por fuente y usa los índices indicados.';
+        '$_notesOnly Analiza cada fuente por separado en español. Extrae fielmente el texto visible y genera un título, tema y resumen breve. No inventes contenido ni fuerces una carpeta. Indica academic y readable con valores booleanos. Si uno es falso o no hay coincidencia clara, deja vacíos los campos de carpeta y apunte. Cuando sugieras un apunte existente, usa su carpeta real y los identificadores del catálogo. Devuelve solo JSON válido con la estructura {"items":[{"sourceIndex":0,"text":"...","summary":"...","title":"...","topic":"...","folderName":"","folderId":"","noteId":"","noteTitle":"","reason":"...","academic":true,"readable":true,"partial":false}]}. Incluye exactamente un elemento por fuente y usa los índices indicados.';
     final instructions = StringBuffer('Carpetas existentes: ');
     instructions.write(
       jsonEncode(
@@ -316,10 +316,13 @@ class DirectAi implements AiService, AiRunMetadata {
       throw const AppFailure('Faltan resultados de algunas fuentes.');
     }
     final items = <AnalysisProposal>[];
-    for (var i = 0; i < rawItems.length; i++) {
-      final raw = rawItems[i];
+    for (final raw in rawItems) {
       if (raw is! Map) {
         throw const AppFailure('El proveedor devolvió un resultado no válido.');
+      }
+      final sourceIndex = raw['sourceIndex'];
+      if (sourceIndex is! int) {
+        throw const AppFailure('La IA devolvió índices de fuentes no válidos.');
       }
       items.add(
         AnalysisProposal(
@@ -332,10 +335,10 @@ class DirectAi implements AiService, AiRunMetadata {
           noteId: raw['noteId'] as String? ?? '',
           noteTitle: raw['noteTitle'] as String? ?? '',
           reason: raw['reason'] as String? ?? '',
-          academic: raw['academic'] as bool? ?? true,
-          readable: raw['readable'] as bool? ?? true,
-          partial: raw['partial'] as bool? ?? false,
-          sourceIndex: raw['sourceIndex'] as int? ?? i,
+          academic: raw['academic'] == true,
+          readable: raw['readable'] == true,
+          partial: raw['partial'] == true,
+          sourceIndex: sourceIndex,
           model: lastModel,
         ),
       );

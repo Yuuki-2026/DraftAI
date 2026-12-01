@@ -11,26 +11,61 @@ class SourceDraft {
   String folderName, noteTitle, text, summary;
   bool include, saved = false;
   SourceDraft(this.file, this.proposal, Library lib)
-    : folderId = lib.folders.any((f) => f.id == proposal?.folderId)
-          ? proposal!.folderId
-          : lib.folders
-                .where(
-                  (f) =>
-                      f.name.toLowerCase() ==
-                      proposal?.folderName.toLowerCase(),
-                )
-                .firstOrNull
-                ?.id,
-      noteId = lib.active.any((n) => n.id == proposal?.noteId)
-          ? proposal!.noteId
-          : null,
-      folderName = proposal?.folderName ?? 'Mis apuntes',
-      noteTitle = proposal?.noteTitle.isNotEmpty == true
-          ? proposal!.noteTitle
-          : proposal?.title ?? 'Nuevo apunte',
+    : folderName = proposal == null ? 'Mis apuntes' : '',
+      noteTitle = proposal == null ? 'Nuevo apunte' : '',
       text = proposal?.text ?? '',
       summary = proposal?.summary ?? '',
-      include = proposal == null || proposal.academic && proposal.readable;
+      include = proposal == null {
+    final suggestion = proposal;
+    if (suggestion == null || !suggestion.academic || !suggestion.readable) {
+      return;
+    }
+
+    final note = lib.active.where((n) => n.id == suggestion.noteId).firstOrNull;
+    final name = FolderNames.key(suggestion.folderName);
+    final folder =
+        lib.folders.where((f) => f.id == suggestion.folderId).firstOrNull ??
+        lib.folders.where((f) => FolderNames.key(f.name) == name).firstOrNull ??
+        (suggestion.folderId.isEmpty && name.isEmpty && note != null
+            ? lib.folders.where((f) => f.id == note.folderId).firstOrNull
+            : null);
+    if (folder == null) {
+      noteTitle = suggestion.title.trim();
+      return;
+    }
+    folderId = folder.id;
+    folderName = folder.name;
+    if (suggestion.noteId.isNotEmpty && note?.folderId != folder.id) {
+      return;
+    }
+    noteId = note?.id;
+    final hintedTitle = suggestion.noteTitle.trim();
+    noteTitle =
+        note?.title ??
+        (hintedTitle.isEmpty ? suggestion.title.trim() : hintedTitle);
+    include = hasDestination;
+  }
+
+  static List<SourceDraft> forBatch(
+    List<PickedFile> files,
+    AnalysisProposal result,
+    Library library,
+  ) {
+    final items = result.items.isEmpty ? [result] : result.items;
+    if (items.length != files.length) {
+      throw const AppFailure('Falta un resultado por fuente.');
+    }
+    final byIndex = {for (final item in items) item.sourceIndex: item};
+    if (byIndex.length != files.length ||
+        !files.indexed.every((entry) => byIndex.containsKey(entry.$1))) {
+      throw const AppFailure('La IA devolvió índices de fuentes no válidos.');
+    }
+    return [
+      for (final (index, file) in files.indexed)
+        SourceDraft(file, byIndex[index]!, library),
+    ];
+  }
+
   factory SourceDraft.manual(PickedFile file, Library lib) {
     final draft = SourceDraft(file, null, lib);
     draft.folderId = lib.folders.firstOrNull?.id;
@@ -64,6 +99,10 @@ class SourceDraft {
     include = other.include;
   }
 
+  bool get hasDestination =>
+      (folderId != null || folderName.trim().isNotEmpty) &&
+      (noteId != null || noteTitle.trim().isNotEmpty);
+
   String get destinationFolderName =>
       folderName.trim().isEmpty ? 'Mis apuntes' : folderName.trim();
 
@@ -86,10 +125,11 @@ class SourceDraft {
     final title = destinationNoteTitle.toLowerCase();
     return activeNotes
         .where(
-          (note) => noteId != null
-              ? note.id == noteId
-              : note.folderId == destinationFolderId &&
-                    note.title.toLowerCase() == title,
+          (note) =>
+              note.folderId == destinationFolderId &&
+              (noteId != null
+                  ? note.id == noteId
+                  : note.title.toLowerCase() == title),
         )
         .firstOrNull;
   }

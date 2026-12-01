@@ -79,13 +79,7 @@ class _AnalysisState extends ConsumerState<SourceAnalysisPage> {
             .read(controllerProvider.notifier)
             .analyze(files, widget.library);
         if (cancelled || !mounted) return;
-        final items = result.items.isEmpty ? [result] : result.items;
-        if (items.length != files.length) {
-          throw const AppFailure('Falta un resultado por fuente.');
-        }
-        for (var n = 0; n < items.length; n++) {
-          results.add(SourceDraft(files[n], items[n], widget.library));
-        }
+        results.addAll(SourceDraft.forBatch(files, result, widget.library));
         setState(() {});
       }
       if (mounted && !cancelled) {
@@ -299,6 +293,10 @@ class _ReviewState extends ConsumerState<SourceReviewPage> {
       message(context, tr(context, 'Selecciona al menos una fuente.'));
       return;
     }
+    if (chosen.any((draft) => !draft.hasDestination)) {
+      message(context, 'Elige un destino para cada fuente seleccionada.');
+      return;
+    }
     setState(() => busy = true);
     Note? last;
     await runAction(context, () async {
@@ -445,12 +443,15 @@ class _ReviewState extends ConsumerState<SourceReviewPage> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    _folder(d, lib),
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(_note(d, lib), style: const TextStyle(fontSize: 12)),
+                  if (d.hasDestination) ...[
+                    Text(
+                      _folder(d, lib),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(_note(d, lib), style: const TextStyle(fontSize: 12)),
+                  ] else
+                    Text(tr(context, 'Sin destino sugerido')),
                 ],
               ),
             ),
