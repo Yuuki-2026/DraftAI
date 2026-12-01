@@ -167,7 +167,7 @@ class DirectAi implements AiService, AiRunMetadata {
     }
     final instruction = action == AiAction.summarize
         ? 'Resume el apunte en español con ideas principales claras. Conserva datos, fórmulas y términos importantes. No inventes información. Devuelve solo el resumen.'
-        : 'Mejora la redacción y el formato del apunte en español sin cambiar su significado. Conserva datos, fórmulas y términos. Devuelve solo el texto editado.';
+        : 'Mejora la redacción en el idioma original del apunte. Conserva su significado, datos, términos y fórmulas LaTeX con sus delimitadores. Aclara lo necesario para estudiar sin añadir hechos no sustentados. Usa negritas, encabezados o viñetas de Markdown cuando ayuden a leer. Devuelve solo el texto editado, sin preámbulos ni ofrecimientos.';
     return _complete([
       {'role': 'system', 'content': '$_notesOnly $instruction'},
       {'role': 'user', 'content': text},

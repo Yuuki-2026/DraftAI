@@ -6,9 +6,7 @@ import '../domain/note_document.dart';
 import 'media_widgets.dart';
 import 'paper_pattern.dart';
 
-final noteMathPattern = RegExp(
-  r'\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<!\\)\$([^\n$]+?)(?<!\\)\$',
-);
+final noteMathPattern = NoteDocument.mathPattern;
 
 const _maxTexLength = 1500;
 const _readerFormulaScale = 1.2;

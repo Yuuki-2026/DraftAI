@@ -43,6 +43,29 @@ class _Identity extends IdentityStub implements AccountIdentityService {
 }
 
 void main() {
+  test('Mejorar pide conservar el idioma y envía solo la selección', () async {
+    final requests = <http.Request>[];
+    final client = MockClient((request) async {
+      requests.add(request);
+      return _completion('gpt-6-luna');
+    });
+    addTearDown(client.close);
+    final ai = GatewayAi(MemorySecureStore(), client, MemoryProfiles());
+    await ai.loadProfile();
+    await ai.connect(AiProvider.openAi, '', 'fake-key', '');
+    const selection = 'Compound interest is earned on the accumulated amount.';
+    expect(await ai.transform(selection, AiAction.improve), 'OK');
+
+    final body = jsonDecode(requests.last.body) as Map;
+    final messages = body['messages'] as List;
+    final instruction = (messages.first as Map)['content'] as String;
+    expect(instruction, contains('idioma original'));
+    expect(instruction, contains('fórmulas LaTeX'));
+    expect(instruction, contains('sin preámbulos'));
+    expect(messages.last, {'role': 'user', 'content': selection});
+    expect(body['reasoning_effort'], 'low');
+  });
+
   test(
     'Conserva la clave antigua de Invitado y no la envía a otra URL',
     () async {

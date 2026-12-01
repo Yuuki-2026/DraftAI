@@ -156,26 +156,32 @@ abstract final class NoteDocument {
     }
   }
 
+  static final mathPattern = RegExp(
+    r'\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<!\\)\$([^\n$]+?)(?<!\\)\$',
+  );
+
+  static final _inlineMarkup = RegExp(
+    '${mathPattern.pattern}|'
+    r'\*\*(?<bold>[^*]+)\*\*|__(?<strong>[^_]+)__|\*(?<italic>[^*\n]+)\*',
+  );
+
   static List<Map<String, dynamic>> formatted(String text) {
     final ops = <Map<String, dynamic>>[];
     for (final line in text.replaceAll('\r\n', '\n').split('\n')) {
       final heading = RegExp(r'^(#{1,3})\s+(.+)$').firstMatch(line);
       final bullet = RegExp(r'^\s*[-*•]\s+(.+)$').firstMatch(line);
       final content = heading?.group(2) ?? bullet?.group(1) ?? line;
-      final marks = RegExp(r'\*\*([^*]+)\*\*|__([^_]+)__|\*([^*\n]+)\*');
       var cursor = 0;
-      for (final match in marks.allMatches(content)) {
+      for (final match in _inlineMarkup.allMatches(content)) {
         if (match.start > cursor) {
           ops.add({'insert': content.substring(cursor, match.start)});
         }
+        final bold = match.namedGroup('bold') ?? match.namedGroup('strong');
+        final italic = match.namedGroup('italic');
         ops.add({
-          'insert': match.group(1) ?? match.group(2) ?? match.group(3) ?? '',
-          'attributes': {
-            if (match.group(1) != null || match.group(2) != null)
-              'bold': true
-            else
-              'italic': true,
-          },
+          'insert': bold ?? italic ?? match[0]!,
+          if (bold != null || italic != null)
+            'attributes': bold != null ? {'bold': true} : {'italic': true},
         });
         cursor = match.end;
       }

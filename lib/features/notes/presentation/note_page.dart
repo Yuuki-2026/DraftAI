@@ -1635,6 +1635,33 @@ class _NotePageState extends ConsumerState<NotePage> {
     });
   }
 
+  void _applyImprovedText(int start, int end, String result) {
+    final formatted = NoteDocument.formatted(result);
+    final styled = formatted.where((op) => op.containsKey('attributes'));
+    if (styled.isEmpty) {
+      editor.replaceText(
+        start,
+        end - start,
+        result,
+        TextSelection.collapsed(offset: start + result.length),
+      );
+      return;
+    }
+
+    final document = q.Document.fromJson(formatted);
+    final containsBlocks = styled.any((op) => op['insert'] == '\n');
+    final length = document.length - (containsBlocks ? 0 : 1);
+    // An inline replacement must keep the surrounding sentence on its line.
+    final delta = document.toDelta().slice(0, length);
+    editor.replaceText(start, end - start, delta, null);
+    editor.updateSelection(
+      TextSelection.collapsed(
+        offset: (start + length).clamp(0, editor.document.length - 1),
+      ),
+      q.ChangeSource.local,
+    );
+  }
+
   Future<void> _improve() async {
     if (aiBusy) return;
     final service = ref.read(aiPort);
@@ -1768,27 +1795,7 @@ class _NotePageState extends ConsumerState<NotePage> {
           );
           return;
         }
-        if (RegExp(r'^#{1,3} |^[-*] ', multiLine: true).hasMatch(result)) {
-          final delta = q.Document.fromJson(NoteDocument.formatted(result))
-              .toDelta();
-          editor.replaceText(start, end - start, delta, null);
-          editor.updateSelection(
-            TextSelection.collapsed(
-              offset: (start + delta.length).clamp(
-                0,
-                editor.document.length - 1,
-              ),
-            ),
-            q.ChangeSource.local,
-          );
-        } else {
-          editor.replaceText(
-            start,
-            end - start,
-            result,
-            TextSelection.collapsed(offset: start + result.length),
-          );
-        }
+        _applyImprovedText(start, end, result);
         note = note.copyWith(
           lastAiModel: model,
           lastAiAt: DateTime.now().toUtc(),

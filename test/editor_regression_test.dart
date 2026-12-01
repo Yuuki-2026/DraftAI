@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:draft_ai/core/presentation/design.dart';
 import 'package:draft_ai/features/notes/domain/entities.dart';
+import 'package:draft_ai/features/notes/domain/ports.dart';
 import 'package:draft_ai/features/notes/domain/note_sections.dart';
 import 'package:draft_ai/features/notes/domain/use_cases.dart';
 import 'package:draft_ai/features/notes/presentation/controller.dart';
@@ -23,6 +24,7 @@ Future<MemoryNotes> openEditor(
   WidgetTester tester, {
   bool edit = true,
   String text = 'Base',
+  AiService? ai,
 }) async {
   tester.view.physicalSize = const Size(500, 1100);
   tester.view.devicePixelRatio = 1;
@@ -44,6 +46,7 @@ Future<MemoryNotes> openEditor(
     ProviderScope(
       overrides: [
         notesPort.overrideWithValue(repo),
+        if (ai != null) aiPort.overrideWithValue(ai),
         identityPort.overrideWithValue(IdentityStub()),
         profileVaultPort.overrideWithValue(MemoryProfiles()),
         actionsPort.overrideWithValue(
@@ -81,7 +84,65 @@ Future<MemoryNotes> openEditor(
   return repo;
 }
 
+class _ImproveAi extends Fake implements AiService {
+  String received = '';
+
+  @override
+  bool get configured => true;
+
+  @override
+  Future<String> transform(String text, AiAction action) async {
+    expect(action, AiAction.improve);
+    received = text;
+    return r'**capital** y \(a*b*c\)';
+  }
+}
+
 void main() {
+  testWidgets('Mejorar conserva el formato en línea dentro de la selección', (
+    tester,
+  ) async {
+    const original = 'Prefijo texto del apunte sufijo';
+    const selected = 'texto del apunte';
+    const replacement = r'capital y \(a*b*c\)';
+    final ai = _ImproveAi();
+    final repo = await openEditor(tester, text: original, ai: ai);
+    final editor = tester
+        .widget<q.QuillEditor>(find.byType(q.QuillEditor))
+        .controller;
+    final start = original.indexOf(selected);
+    editor.updateSelection(
+      TextSelection(baseOffset: start, extentOffset: start + selected.length),
+      q.ChangeSource.local,
+    );
+    await tester.pump();
+    await tester.tap(find.text('Mejorar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirmar'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(ai.received, selected);
+    await tester.tap(find.text('Mantener'));
+    await tester.pumpAndSettle();
+
+    expect(editor.document.toPlainText(), 'Prefijo $replacement sufijo\n');
+    expect(editor.selection.baseOffset, start + replacement.length);
+    expect(
+      editor.document.toDelta().toJson(),
+      contains(
+        equals({
+          'insert': 'capital',
+          'attributes': {'bold': true},
+        }),
+      ),
+    );
+    expect(repo.notes['n']!.plainText, original);
+    await tester.tap(find.text('Guardar').first);
+    await tester.pumpAndSettle();
+    expect(repo.notes['n']!.plainText, contains(replacement));
+    expect(repo.notes['n']!.document, contains('"bold":true'));
+  });
+
   testWidgets(
     'pasting then typing keeps editor stable and does not autosave; discard prompts',
     (tester) async {
