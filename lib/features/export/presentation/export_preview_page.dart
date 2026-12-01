@@ -8,6 +8,7 @@ import '../../../core/presentation/strings.dart';
 import '../../notes/domain/entities.dart';
 import '../../notes/domain/note_document.dart';
 import '../../notes/presentation/controller.dart';
+import '../../notes/presentation/media_widgets.dart' show NoteTableView;
 import '../../notes/presentation/note_reader.dart';
 
 class ExportRequest {
@@ -386,6 +387,7 @@ class _PreviewSheet extends ConsumerWidget {
                         final partIndex = partOrder[index];
                         final part = parts[partIndex];
                         final id = part.attachmentId;
+                        final table = part.tableData;
                         final child = id != null
                             ? _PreviewAttachment(
                                 note: note,
@@ -398,6 +400,13 @@ class _PreviewSheet extends ConsumerWidget {
                                     onImageWidthChanged(id, width),
                                 onAlignmentChanged: (alignment) =>
                                     onImageAlignmentChanged(id, alignment),
+                              )
+                            : table != null
+                            ? Theme(
+                                data: Theme.of(context).copyWith(
+                                  colorScheme: const ColorScheme.light(),
+                                ),
+                                child: NoteTableView(data: table),
                               )
                             : Padding(
                                 padding: const EdgeInsets.only(bottom: 6),

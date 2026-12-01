@@ -224,7 +224,7 @@ abstract final class NoteDocument {
         if (table is String) {
           final plain = tableText(table);
           if (plain.isNotEmpty) {
-            result.add(DocumentPart(text: plain, isTable: true));
+            result.add(DocumentPart(text: plain, tableData: table));
           }
         }
       } else if (value is String) {
@@ -283,7 +283,8 @@ class DocumentPart {
   final String? attachmentId;
   final int heading;
   final bool bullet;
-  final bool isTable;
+  final String? tableData;
+  bool get isTable => tableData != null;
   final double imageWidth;
   final String imageAlignment;
   const DocumentPart({
@@ -291,7 +292,7 @@ class DocumentPart {
     this.attachmentId,
     this.heading = 0,
     this.bullet = false,
-    this.isTable = false,
+    this.tableData,
     this.imageWidth = 1,
     this.imageAlignment = 'center',
   });

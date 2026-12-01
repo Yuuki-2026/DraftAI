@@ -265,6 +265,111 @@ class DocumentExport
   }
 
   @override
+  List<List<String>> _tableRows(String data) {
+    final rows = NoteDocument.tableRows(data);
+    final columns = rows.fold<int>(
+      0,
+      (width, row) => row.length > width ? row.length : width,
+    );
+    return [
+      for (final row in rows)
+        [
+          for (var column = 0; column < columns; column++)
+            column < row.length ? _readableText(row[column]) : '',
+        ],
+    ];
+  }
+
+  void _writeTextTable(
+    StringBuffer out,
+    String data, {
+    required bool markdown,
+  }) {
+    final rows = _tableRows(data);
+    for (final (index, row) in rows.indexed) {
+      if (!markdown) {
+        out.writeln(
+          row
+              .map((cell) => cell.replaceAll(RegExp(r'[\r\n]+'), ' / '))
+              .join(' | '),
+        );
+        continue;
+      }
+      final cells = row.map(
+        (cell) => cell
+            .replaceAll(r'\', r'\\')
+            .replaceAll('|', r'\|')
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll(RegExp(r'\r?\n'), '<br>'),
+      );
+      out.writeln('| ${cells.join(' | ')} |');
+      if (index == 0)
+        out.writeln('| ${List.filled(row.length, '---').join(' | ')} |');
+    }
+  }
+
+  pw.Table _pdfTable(String data) => pw.Table(
+    border: pw.TableBorder.all(color: PdfColors.grey600, width: .55),
+    children: [
+      for (final (index, row) in _tableRows(data).indexed)
+        pw.TableRow(
+          decoration: index == 0
+              ? const pw.BoxDecoration(color: PdfColors.grey200)
+              : null,
+          children: [
+            for (final cell in row)
+              pw.Padding(
+                padding: const pw.EdgeInsets.all(5),
+                child: pw.Text(
+                  cell.replaceAll(RegExp(r'[\r\n]+'), ' '),
+                  style: pw.TextStyle(
+                    fontSize: 9,
+                    fontWeight: index == 0
+                        ? pw.FontWeight.bold
+                        : pw.FontWeight.normal,
+                  ),
+                ),
+              ),
+          ],
+        ),
+    ],
+  );
+
+  void _writeWordTable(StringBuffer out, String data, int widthTwips) {
+    final rows = _tableRows(data);
+    if (rows.isEmpty) return;
+    final width = widthTwips ~/ rows.first.length;
+    const edges = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'];
+    out.write(
+      '<w:tbl><w:tblPr><w:tblW w:w="$widthTwips" w:type="dxa"/><w:tblBorders>',
+    );
+    for (final edge in edges) {
+      out.write('<w:$edge w:val="single" w:sz="4" w:color="7A7A7A"/>');
+    }
+    out.write('</w:tblBorders></w:tblPr><w:tblGrid>');
+    for (final _ in rows.first) {
+      out.write('<w:gridCol w:w="$width"/>');
+    }
+    out.write('</w:tblGrid>');
+    for (final row in rows) {
+      out.write('<w:tr>');
+      for (final cell in row) {
+        final value = cell
+            .split('\n')
+            .map((line) => '<w:t xml:space="preserve">${_xml(line)}</w:t>')
+            .join('<w:br/>');
+        out.write(
+          '<w:tc><w:tcPr><w:tcW w:w="$width" w:type="dxa"/></w:tcPr>'
+          '<w:p><w:r>$value</w:r></w:p></w:tc>',
+        );
+      }
+      out.write('</w:tr>');
+    }
+    out.write('</w:tbl>');
+  }
+
   String plainText(List<Note> notes, {required bool markdown}) {
     final documents = <String>[];
     for (final note in notes) {
@@ -328,7 +433,12 @@ class DocumentExport
             }
           }
           final table = insert[NoteDocument.tableKey];
-          if (table is String) line.write(NoteDocument.tableText(table));
+          if (table is String && NoteDocument.tableRows(table).isNotEmpty) {
+            if (line.isNotEmpty) out.writeln(line.toString());
+            line.clear();
+            out.writeln();
+            _writeTextTable(out, table, markdown: markdown);
+          }
         }
       }
       out.write(line.toString());
@@ -527,6 +637,9 @@ class DocumentExport
               ),
             );
           }
+        } else if (part.tableData case final table?) {
+          content.add(_pdfTable(table));
+          content.add(pw.SizedBox(height: 7));
         } else if (RegExp(r'^\d{2}/\d{2}/\d{4}$').hasMatch(part.text.trim())) {
           content.add(
             pw.Padding(
@@ -745,6 +858,15 @@ class DocumentExport
         );
       }
       for (final part in _mergeFormulaParts(_orderedParts(n, options))) {
+        if (part.tableData case final table?) {
+          _writeWordTable(
+            body,
+            table,
+            ((PdfPageFormat.a4.width - 2 * marginPoints) * twipsPerPoint)
+                .round(),
+          );
+          continue;
+        }
         if (part.attachmentId == null) {
           final text = '${part.bullet ? '• ' : ''}${part.text}';
           if (part.heading > 0) {
