@@ -132,6 +132,7 @@ void main() {
       await _tap(tester, back);
       await tap('Descartar');
       expect(notes.notes['new']!.tags, ['Examen']);
+      await _tap(tester, back);
       expect(find.text('Apunte antiguo'), findsOneWidget);
 
       await tap('Apunte actual');

@@ -269,6 +269,7 @@ class _NotePageState extends ConsumerState<NotePage> {
     setState(() {
       note = committed;
       title.text = note.title;
+      titleError = null;
       topic.text = note.topic;
       editor = _controller(note);
       editor.readOnly = !editing;
@@ -288,30 +289,48 @@ class _NotePageState extends ConsumerState<NotePage> {
       return;
     }
     closing = true;
-    if (!await _resolveChanges() || !mounted) {
-      closing = false;
-      return;
+    try {
+      if (editing) {
+        await _stopDictation();
+        if (!mounted) return;
+      }
+      if (!await _resolveChanges() || !mounted) return;
+      if (editing) {
+        _dismissEditorKeyboard();
+        _setEditing(false);
+        return;
+      }
+      setState(() => allowPop = true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.pop(context);
+      });
+    } finally {
+      if (!allowPop) closing = false;
     }
-    setState(() => allowPop = true);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) Navigator.pop(context);
+  }
+
+  Future<void> _stopDictation() async {
+    if (!dictating) return;
+    await ref.read(speechPort).stop();
+    if (mounted) setState(() => dictating = false);
+  }
+
+  void _setEditing(bool value) {
+    setState(() {
+      editing = value;
+      editor.readOnly = !value;
     });
   }
 
   Future<void> _saveAndView() async {
-    if (saving || inserting) return;
-    if (dictating) {
-      await ref.read(speechPort).stop();
-      dictating = false;
-    }
+    if (closing || saving || inserting) return;
+    await _stopDictation();
+    if (!mounted) return;
     _dismissEditorKeyboard();
     editor.readOnly = true;
     final saved = await _flush();
     if (!mounted) return;
-    setState(() {
-      editing = !saved;
-      editor.readOnly = saved;
-    });
+    _setEditing(!saved);
     if (saved) message(context, tr(context, 'Cambios guardados.'));
   }
 
@@ -1612,8 +1631,7 @@ class _NotePageState extends ConsumerState<NotePage> {
   Future<void> _dictate() async {
     await runAction(context, () async {
       if (dictating) {
-        await ref.read(speechPort).stop();
-        if (mounted) setState(() => dictating = false);
+        await _stopDictation();
         return;
       }
       _dismissEditorKeyboard();

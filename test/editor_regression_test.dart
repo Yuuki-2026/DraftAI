@@ -181,8 +181,12 @@ void main() {
       expect(find.text('¿Guardar los cambios?'), findsOneWidget);
       await tester.tap(find.text('Descartar'));
       await tester.pumpAndSettle();
-      expect(find.text('Abrir'), findsOneWidget);
+      expect(find.byType(NoteReader), findsOneWidget);
+      expect(find.text('Base', findRichText: true), findsOneWidget);
       expect(repo.notes['n']!.plainText, 'Base');
+      await tester.tap(find.byTooltip('Volver'));
+      await tester.pumpAndSettle();
+      expect(find.text('Abrir'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
@@ -286,6 +290,106 @@ void main() {
     await tester.pumpAndSettle();
     expect(textSize(), closeTo(baseline, .01));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'Atrás en edición vuelve al apunte sin pedir guardar si no cambió',
+    (tester) async {
+      final repo = await openEditor(tester, edit: false);
+      await tester.tap(find.text('Editar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Editar apunte'), findsOneWidget);
+
+      final back = find.byTooltip('Volver');
+      await tester.tap(back);
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(NoteReader), findsOneWidget);
+      expect(find.text('Editar apunte'), findsNothing);
+      expect(repo.notes['n']!.plainText, 'Base');
+
+      await tester.tap(back);
+      await tester.pumpAndSettle();
+      expect(find.text('Abrir'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Atrás en edición conserva el borrador al cancelar y vuelve al apunte al guardar',
+    (tester) async {
+      final repo = await openEditor(tester, edit: false);
+      await tester.tap(find.text('Editar'));
+      await tester.pumpAndSettle();
+      final editor = tester
+          .widget<q.QuillEditor>(find.byType(q.QuillEditor))
+          .controller;
+      editor.replaceText(
+        4,
+        0,
+        ' editada',
+        const TextSelection.collapsed(offset: 12),
+      );
+      await tester.pump();
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('¿Guardar los cambios?'), findsOneWidget);
+      await tester.tap(find.text('Seguir editando'));
+      await tester.pumpAndSettle();
+      expect(find.text('Editar apunte'), findsOneWidget);
+      expect(editor.document.toPlainText(), contains('Base editada'));
+      expect(repo.notes['n']!.plainText, 'Base');
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Guardar'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(NoteReader), findsOneWidget);
+      expect(find.text('Base editada', findRichText: true), findsOneWidget);
+      expect(repo.notes['n']!.plainText, contains('Base editada'));
+      expect(find.text('Editar apunte'), findsNothing);
+    },
+  );
+
+  testWidgets('Atrás en edición limpia el error al descartar un título vacío', (
+    tester,
+  ) async {
+    final repo = await openEditor(tester);
+    final back = find.byTooltip('Volver');
+    const titleError = 'Escribe un título para guardar el apunte.';
+    final title = tester
+        .widget<TextField>(find.byKey(const Key('note-title')))
+        .controller!;
+    title.clear();
+    await tester.pumpAndSettle();
+    expect(title.text, isEmpty);
+
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Guardar'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Editar apunte'), findsOneWidget);
+    expect(find.text(titleError), findsOneWidget);
+
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Descartar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NoteReader), findsOneWidget);
+    expect(repo.notes['n']!.title, _noteTitle);
+    await tester.tap(find.text('Editar'));
+    await tester.pumpAndSettle();
+    expect(find.text(titleError), findsNothing);
   });
 
   testWidgets('save is explicit; back exits reading before leaving the note', (
