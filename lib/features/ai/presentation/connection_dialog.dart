@@ -33,6 +33,7 @@ class _ConnectionDialogState extends State<_ConnectionDialog> {
   late final TextEditingController model;
   late final TextEditingController claudeWorkspaceId;
   final apiKey = TextEditingController();
+  late final Listenable capabilityFields;
   bool busy = false;
   String? error;
 
@@ -47,6 +48,7 @@ class _ConnectionDialogState extends State<_ConnectionDialog> {
     claudeWorkspaceId = TextEditingController(
       text: connection.claudeWorkspaceId,
     );
+    capabilityFields = Listenable.merge([endpoint, model, apiKey]);
   }
 
   @override
@@ -57,6 +59,39 @@ class _ConnectionDialogState extends State<_ConnectionDialog> {
     claudeWorkspaceId.dispose();
     super.dispose();
   }
+
+  bool get _usesSavedCustomConnection =>
+      savedProvider == AiProvider.custom &&
+      owner == connection.profileId &&
+      connection.configured &&
+      connection.provider == AiProvider.custom &&
+      endpoint.text.trim() == connection.endpoint &&
+      model.text.trim() == connection.model &&
+      apiKey.text.trim().isEmpty;
+
+  Widget _capabilities() => ListenableBuilder(
+    listenable: capabilityFields,
+    builder: (context, _) {
+      final preset = provider != AiProvider.custom;
+      if (!preset && !_usesSavedCustomConnection) {
+        return const SizedBox.shrink();
+      }
+      final style = Theme.of(context).textTheme.bodySmall;
+      return Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final label in [
+              'Puedo procesar texto',
+              if (preset) 'Puedo leer imágenes',
+            ])
+              Text('• ${tr(context, label)}', style: style),
+          ],
+        ),
+      );
+    },
+  );
 
   @override
   Widget build(BuildContext dialog) => PopScope(
@@ -97,6 +132,7 @@ class _ConnectionDialogState extends State<_ConnectionDialog> {
                       });
                     },
             ),
+            _capabilities(),
             if (provider == AiProvider.custom) ...[
               const SizedBox(height: 12),
               TextField(

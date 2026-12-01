@@ -390,6 +390,8 @@ const extraEnglish = <String, String>{
   'Importar documentos compatibles': 'Import supported documents',
   'Conectar IA': 'Connect AI',
   'Proveedor de IA': 'AI provider',
+  'Puedo procesar texto': 'I can process text',
+  'Puedo leer imágenes': 'I can read images',
   'Servidor personalizado': 'Custom server',
   'Compatible con Chat Completions.': 'Chat Completions compatible.',
   'Si mantienes el servidor, puedes dejar la clave vacía.':

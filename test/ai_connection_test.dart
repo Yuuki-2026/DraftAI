@@ -284,6 +284,77 @@ void main() {
     },
   );
 
+  testWidgets('Solo los modelos preconfigurados anuncian imágenes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var requests = 0;
+    final client = MockClient((_) async {
+      requests++;
+      return _completion();
+    });
+    addTearDown(client.close);
+    final ai = GatewayAi(MemorySecureStore(), client, MemoryProfiles());
+    await ai.loadProfile();
+    await ai.connect(
+      AiProvider.custom,
+      'https://example.test/v1/',
+      'clave-local',
+      'modelo-prueba',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('es'),
+        supportedLocales: const [Locale('es')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => connectAiDialog(context, ai),
+              child: const Text('Abrir conexión'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Abrir conexión'));
+    await tester.pumpAndSettle();
+    final text = find.text('• Puedo procesar texto');
+    final images = find.text('• Puedo leer imágenes');
+    final model = find.widgetWithText(TextField, 'Modelo');
+    expect(text, findsOneWidget);
+    expect(images, findsNothing);
+    await tester.enterText(model, 'otro-modelo');
+    await tester.pumpAndSettle();
+    expect(text, findsNothing);
+    expect(images, findsNothing);
+    await tester.enterText(model, 'modelo-prueba');
+    await tester.pumpAndSettle();
+    expect(text, findsOneWidget);
+
+    for (final provider in [
+      'OpenAI',
+      'Claude',
+      'Gemini',
+      'Servidor personalizado',
+    ]) {
+      await tester.tap(find.byType(DropdownButtonFormField<AiProvider>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(provider).last);
+      await tester.pumpAndSettle();
+      expect(text, findsOneWidget);
+      expect(
+        images,
+        provider == 'Servidor personalizado' ? findsNothing : findsOneWidget,
+      );
+    }
+    expect(requests, 1);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final language in ['es', 'en']) {
     testWidgets(
       'OpenAI pide solo la clave y explica un error de permisos ($language)',
@@ -324,6 +395,20 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(TextField), findsOneWidget);
         expect(find.text('OpenAI'), findsOneWidget);
+        expect(
+          find.text(
+            language == 'es'
+                ? '• Puedo procesar texto'
+                : '• I can process text',
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.text(
+            language == 'es' ? '• Puedo leer imágenes' : '• I can read images',
+          ),
+          findsOneWidget,
+        );
         expect(
           tester.widget<TextField>(find.byType(TextField)).obscureText,
           isTrue,
