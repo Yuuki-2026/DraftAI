@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 
+import '../domain/source_analysis_limits.dart';
 import 'file_validation.dart';
 
 import 'package:file_picker/file_picker.dart';
@@ -26,19 +27,35 @@ class LocalMediaRepository implements MediaRepository {
       if (source == CaptureSource.files) {
         final result = await FilePicker.pickFiles(
           type: FileType.custom,
-          allowedExtensions: ['png', 'jpg', 'jpeg', 'webp', 'pdf', 'txt', 'md'],
+          allowedExtensions: [
+            'png',
+            'jpg',
+            'jpeg',
+            'webp',
+            'pdf',
+            'txt',
+            'md',
+            if (Platform.isAndroid) ...['mp3', 'm4a', 'wav'],
+          ],
         );
 
         final files = <PickedFile>[];
         for (final f in result.take(20)) {
-          if ((await f.length() ?? 0) > maxBytes) {
+          final mime = _mime(f.name);
+          final size = await f.length() ?? 0;
+          final audio = mime.startsWith('audio/');
+          if (audio && size > SourceAnalysisLimits.sourceBytes) {
+            throw const AppFailure(
+              'El audio debe durar hasta 5 minutos y pesar hasta 8 MB.',
+            );
+          }
+          if (size > maxBytes) {
             throw const AppFailure('Cada archivo debe pesar menos de 15 MB.');
           }
           final bytes = await f.readAsBytes();
-          files.add(PickedFile(f.name, _mime(f.name), bytes));
-        }
-        for (final f in files) {
-          FileValidation.validate(f);
+          final file = PickedFile(f.name, mime, bytes);
+          FileValidation.validate(file);
+          files.add(audio ? await _withAudioDuration(file, f.path) : file);
         }
         return files;
       }
@@ -101,8 +118,38 @@ class LocalMediaRepository implements MediaRepository {
     return [file];
   }
 
+  Future<PickedFile> _withAudioDuration(PickedFile file, String? path) async {
+    if (path == null || path.isEmpty) {
+      throw const AppFailure('No se pudo leer la grabación.');
+    }
+    int? milliseconds;
+    try {
+      milliseconds = await const MethodChannel('draftai/audio')
+          .invokeMethod<int>('duration', path);
+    } on PlatformException {
+      throw const AppFailure('No se pudo leer la grabación.');
+    } on MissingPluginException {
+      throw const AppFailure(
+        'El análisis de audio está disponible en Android.',
+      );
+    }
+    final audio = PickedFile(
+      file.name,
+      file.mime,
+      file.bytes,
+      audioDuration: milliseconds == null
+          ? null
+          : Duration(milliseconds: milliseconds),
+    );
+    SourceAnalysisLimits.validateAudio(audio);
+    return audio;
+  }
+
   String _mime(String name) => switch (p.extension(name).toLowerCase()) {
     '.pdf' => 'application/pdf',
+    '.mp3' => 'audio/mpeg',
+    '.m4a' => 'audio/mp4',
+    '.wav' => 'audio/wav',
     '.txt' || '.md' => 'text/plain',
     '.png' => 'image/png',
     '.webp' => 'image/webp',

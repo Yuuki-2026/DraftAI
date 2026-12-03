@@ -13,7 +13,6 @@ import '../../../core/presentation/design.dart';
 import '../../../core/presentation/strings.dart';
 import '../../notes/domain/entities.dart';
 import '../../notes/domain/folder_names.dart';
-import '../../notes/domain/ports.dart';
 import '../../notes/domain/note_document.dart';
 import '../../notes/presentation/controller.dart';
 import '../../notes/presentation/note_page.dart';
@@ -449,7 +448,9 @@ class _ReviewState extends ConsumerState<SourceReviewPage> {
                       ),
                     )
                   : Icon(
-                      d.file.mime == 'application/pdf'
+                      SourceAnalysisLimits.isAudio(d.file)
+                          ? Icons.audiotrack_outlined
+                          : d.file.mime == 'application/pdf'
                           ? Icons.picture_as_pdf_outlined
                           : Icons.text_snippet_outlined,
                       size: 36,

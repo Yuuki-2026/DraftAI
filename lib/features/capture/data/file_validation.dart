@@ -91,6 +91,22 @@ abstract final class FileValidation {
               h = 1 + b[27] + (b[28] << 8) + (b[29] << 16);
           valid = w * h <= 24000000;
         }
+      case 'audio/wav':
+        valid =
+            name.endsWith('.wav') &&
+            b.length >= 44 &&
+            starts([82, 73, 70, 70]) &&
+            latin1.decode(b.sublist(8, 12)) == 'WAVE';
+      case 'audio/mp4':
+        valid =
+            name.endsWith('.m4a') &&
+            b.length >= 16 &&
+            latin1.decode(b.sublist(4, 8)) == 'ftyp';
+      case 'audio/mpeg':
+        valid =
+            name.endsWith('.mp3') &&
+            b.length >= 10 &&
+            (starts([73, 68, 51]) || (b[0] == 0xff && (b[1] & 0xe0) == 0xe0));
       case 'text/plain':
         valid =
             (name.endsWith('.txt') || name.endsWith('.md')) && !b.contains(0);

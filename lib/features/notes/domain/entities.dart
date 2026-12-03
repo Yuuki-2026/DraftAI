@@ -119,7 +119,8 @@ class Library {
 class PickedFile {
   final String name, mime;
   final Uint8List bytes;
-  const PickedFile(this.name, this.mime, this.bytes);
+  final Duration? audioDuration;
+  const PickedFile(this.name, this.mime, this.bytes, {this.audioDuration});
 }
 
 enum ExportFormat { pdf, word, text, markdown }

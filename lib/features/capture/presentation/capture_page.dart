@@ -73,6 +73,15 @@ class _CaptureState extends ConsumerState<CapturePage> {
       }
       if (!mounted) return;
     }
+    if (pendingFiles.any(SourceAnalysisLimits.isAudio) &&
+        service is AiConnection &&
+        (service as AiConnection).provider != AiProvider.openAi) {
+      message(
+        context,
+        tr(context, 'Conecta OpenAI para analizar grabaciones.'),
+      );
+      return;
+    }
     setState(() => busy = true);
     await runAction(context, () async {
       final groups = sourceGroups(pendingFiles);
@@ -81,6 +90,12 @@ class _CaptureState extends ConsumerState<CapturePage> {
               context,
               'De cada PDF se enviarán como imágenes hasta las primeras {pages} páginas.',
             ).replaceFirst('{pages}', '${SourceAnalysisLimits.pdfPages}')
+          : '';
+      final audioHint = pendingFiles.any(SourceAnalysisLimits.isAudio)
+          ? tr(
+              context,
+              'El audio se enviará a OpenAI para transcribirlo. La transcripción y el análisis pueden consumir cuota.',
+            )
           : '';
       final consent =
           tr(
@@ -92,7 +107,11 @@ class _CaptureState extends ConsumerState<CapturePage> {
       if (!await confirm(
         context,
         'Analizar fuentes',
-        '$consent${pdfHint.isEmpty ? '' : '\n\n$pdfHint'}',
+        [
+          consent,
+          if (pdfHint.isNotEmpty) pdfHint,
+          if (audioHint.isNotEmpty) audioHint,
+        ].join('\n\n'),
       )) {
         return;
       }
@@ -244,7 +263,9 @@ class _CaptureState extends ConsumerState<CapturePage> {
                                       onTap: () =>
                                           previewPickedFile(context, files[i]),
                                       child: Icon(
-                                        files[i].mime == 'application/pdf'
+                                        SourceAnalysisLimits.isAudio(files[i])
+                                            ? Icons.audiotrack_outlined
+                                            : files[i].mime == 'application/pdf'
                                             ? Icons.picture_as_pdf_outlined
                                             : Icons.text_snippet_outlined,
                                         size: 64,
@@ -292,10 +313,7 @@ class _CaptureState extends ConsumerState<CapturePage> {
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 subtitle: Text(
-                  tr(
-                    context,
-                    'Lectura, resumen interno y destino sugerido por fuente',
-                  ),
+                  tr(context, 'Contenido y destino sugerido por fuente'),
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: busy || files.isEmpty ? null : _analyze,
@@ -327,7 +345,7 @@ class _CaptureState extends ConsumerState<CapturePage> {
             Meta(
               tr(
                 context,
-                'Hasta 20 fuentes por lote. La IA procesa grupos de hasta 5 y 10 MB; PDF de hasta 12 páginas, TXT/MD y fotos.',
+                'Hasta 20 fuentes por lote. La IA admite grupos de hasta 5 fuentes y 10 MB. Lee hasta dos páginas por PDF.',
               ),
             ),
             const SizedBox(height: 16),

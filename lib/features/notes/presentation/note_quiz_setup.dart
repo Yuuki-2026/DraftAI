@@ -214,8 +214,9 @@ class _QuizSetupDialogState extends State<_QuizSetupDialog> {
                   selected: _difficulty == difficulty,
                   onSelected: (_) => setState(() {
                     _difficulty = difficulty;
-                    if (!_customCount)
+                    if (!_customCount) {
                       _count.text = '${difficulty.suggestedCount}';
+                    }
                   }),
                 ),
             ],

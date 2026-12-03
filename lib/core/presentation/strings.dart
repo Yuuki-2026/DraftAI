@@ -192,8 +192,8 @@ const english = <String, String>{
       "Assign each source to a folder and a note.",
   "Déjalo a la IA": "Let AI handle it",
   "Hazlo tú": "Do it yourself",
-  "Lectura, resumen interno y destino sugerido por fuente":
-      "Read, summarize and suggest a destination for each source",
+  "Contenido y destino sugerido por fuente":
+      "Content and suggested destination for each source",
   'Elige carpeta y apunte.': 'Choose a folder and a note.',
   'Elige carpeta y apunte por archivo o para todo el lote.':
       'Choose a folder and note for each file or for the whole batch.',
@@ -814,8 +814,25 @@ const extraEnglish = <String, String>{
       'Partial extraction: review the original before saving.',
   'Guardado': 'Saved',
   'Guardar en': 'Save to',
-  'Hasta 20 fuentes por lote. La IA procesa grupos de hasta 5 y 10 MB; PDF de hasta 12 páginas, TXT/MD y fotos.': 'Up to 20 sources per batch. AI processes groups of up to 5 files and 10 MB; PDFs up to 12 pages, TXT/MD files, and photos.',
+  'Hasta 20 fuentes por lote. La IA admite grupos de hasta 5 fuentes y 10 MB. Lee hasta dos páginas por PDF.': 'Up to 20 sources per batch. AI accepts groups of up to 5 sources and 10 MB. It reads up to two pages per PDF.',
   'Contenido': 'Content',
+  'Audio adjunto': 'Attached audio',
+  'Grabación de audio': 'Audio recording',
+  'El audio debe durar hasta 5 minutos y pesar hasta 8 MB.':
+      'Audio must be no longer than 5 minutes and no larger than 8 MB.',
+  'Añade una sola grabación por lote.': 'Add one recording per batch.',
+  'No se pudo leer la grabación.': 'Could not read the recording.',
+  'El análisis de audio está disponible en Android.':
+      'Audio analysis is available on Android.',
+  'Conecta OpenAI para analizar grabaciones.':
+      'Connect OpenAI to analyze recordings.',
+  'Habilita el permiso de Audio para la clave de OpenAI.':
+      'Enable Audio permission for the OpenAI key.',
+  'No se obtuvo texto de la grabación.':
+      'The recording did not produce a transcript.',
+  'La transcripción es muy larga. Selecciona un fragmento más corto.':
+      'The transcript is too long. Select a shorter clip.',
+  'El audio se enviará a OpenAI para transcribirlo. La transcripción y el análisis pueden consumir cuota.': 'The recording will be sent to OpenAI for transcription. Transcription and analysis may use your quota.',
   'Texto leído': 'Extracted text',
   'Análisis parcial de la fuente': 'Partial source analysis',
   'La IA explica el contenido y sugiere dónde guardarlo.':

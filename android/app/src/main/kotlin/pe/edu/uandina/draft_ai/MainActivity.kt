@@ -16,6 +16,7 @@ class MainActivity: FlutterActivity() {
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
         ClipboardImage.register(this, engine.dartExecutor.binaryMessenger)
+        AudioMetadata.register(engine.dartExecutor.binaryMessenger)
         MethodChannel(engine.dartExecutor.binaryMessenger, "draftai/pdf").setMethodCallHandler { call, result ->
             if (call.method !in listOf("info", "render")) { result.notImplemented(); return@setMethodCallHandler }
             val bytes = call.argument<ByteArray>("bytes")

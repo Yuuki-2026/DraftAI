@@ -11,7 +11,9 @@ Abre **Perfil → Conectar IA** desde Invitado o desde una cuenta Google.
 
 DraftAI guarda la conexión de cada perfil en el almacén seguro del teléfono. Cerrar la app conserva la conexión. Cerrar sesión o cambiar de cuenta Google elimina la clave local de la cuenta saliente. «Desconectar» permite borrar la clave del perfil activo.
 
-El análisis directo admite texto e imágenes JPEG, PNG, WebP y GIF cuando el modelo permite ese formato. El límite es de 15 MB por solicitud. Para analizar un PDF, extrae primero su texto. Puedes editar, organizar, buscar y exportar apuntes sin configurar IA.
+El análisis admite texto e imágenes según el modelo. En Android también lee hasta las dos primeras páginas de un PDF. El límite es de 8 MB por fuente y 10 MB por solicitud. Puedes editar, organizar, buscar y exportar apuntes sin configurar IA.
+
+En Android puedes analizar un MP3, M4A o WAV de hasta 5 minutos y 8 MB por lote. Conecta OpenAI con una clave que permita solicitar **Chat completions** y **Audio** para transcripciones. DraftAI envía el audio a `/v1/audio/transcriptions` con `gpt-transcribe`, y analiza la transcripción con `gpt-6-luna`. La revisión permite confirmar la transcripción, el contenido y el destino antes de guardar.
 
 ## Google y bóvedas locales
 

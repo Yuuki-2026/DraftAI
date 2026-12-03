@@ -341,28 +341,34 @@ class _EmbeddedMediaState extends ConsumerState<EmbeddedMedia> {
             )
           : Align(
               alignment: Alignment.centerLeft,
-              child: ActionChip(
-                avatar: Icon(
-                  attachment.mime == 'application/pdf'
-                      ? Icons.picture_as_pdf_outlined
-                      : Icons.description_outlined,
-                  size: 18,
-                ),
-                label: Text(
-                  tr(
-                    context,
-                    attachment.mime == 'application/pdf'
-                        ? 'PDF adjunto'
-                        : 'Documento adjunto',
-                  ),
-                ),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => PdfAttachmentPage(attachment: attachment),
-                  ),
-                ),
-              ),
+              child: attachment.mime.startsWith('audio/')
+                  ? Chip(
+                      avatar: const Icon(Icons.audiotrack_outlined, size: 18),
+                      label: Text(tr(context, 'Audio adjunto')),
+                    )
+                  : ActionChip(
+                      avatar: Icon(
+                        attachment.mime == 'application/pdf'
+                            ? Icons.picture_as_pdf_outlined
+                            : Icons.description_outlined,
+                        size: 18,
+                      ),
+                      label: Text(
+                        tr(
+                          context,
+                          attachment.mime == 'application/pdf'
+                              ? 'PDF adjunto'
+                              : 'Documento adjunto',
+                        ),
+                      ),
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              PdfAttachmentPage(attachment: attachment),
+                        ),
+                      ),
+                    ),
             ),
     );
   }
@@ -739,6 +745,8 @@ void previewPickedFile(BuildContext context, PickedFile file) {
               body: SafeArea(
                 child: file.mime.startsWith('image/')
                     ? _ZoomImage(bytes: file.bytes, onZoom: (_) {})
+                    : file.mime.startsWith('audio/')
+                    ? Center(child: Text(tr(context, 'Grabación de audio')))
                     : SingleChildScrollView(
                         padding: const EdgeInsets.all(20),
                         child: SelectableText(

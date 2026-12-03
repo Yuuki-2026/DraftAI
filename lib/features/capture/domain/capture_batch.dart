@@ -1,4 +1,5 @@
 import '../../notes/domain/entities.dart';
+import 'source_analysis_limits.dart';
 
 abstract final class CaptureBatch {
   static const _maxSources = 20;
@@ -15,6 +16,9 @@ abstract final class CaptureBatch {
     List<PickedFile> added,
   ) {
     final batch = [...current, ...added];
+    if (batch.where(SourceAnalysisLimits.isAudio).length > 1) {
+      throw const AppFailure('Añade una sola grabación por lote.');
+    }
     if (batch.length > _maxSources) {
       throw const AppFailure('El lote admite hasta 20 fuentes.');
     }
