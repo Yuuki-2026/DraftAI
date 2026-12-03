@@ -7,7 +7,11 @@ import '../domain/note_document.dart';
 import '../domain/note_sections.dart';
 import '../domain/ports.dart';
 
-typedef NoteQuizSetup = ({String text, AiQuizDifficulty difficulty});
+typedef NoteQuizSetup = ({
+  String text,
+  AiQuizDifficulty difficulty,
+  int questionCount,
+});
 
 Future<NoteQuizSetup?> showNoteQuizSetup(BuildContext context, Note note) =>
     showDialog<NoteQuizSetup>(
@@ -35,12 +39,22 @@ class _QuizSetupDialog extends StatefulWidget {
 class _QuizSetupDialogState extends State<_QuizSetupDialog> {
   var _scope = _Scope.all;
   var _difficulty = AiQuizDifficulty.intermediate;
+  final _count = TextEditingController(
+    text: '${AiQuizDifficulty.intermediate.suggestedCount}',
+  );
+  bool _customCount = false;
   final _topics = <String>{};
   late final _sections = NoteSections.read(widget.note)
       .where((section) => section.text.trim().isNotEmpty)
       .toList(growable: false);
   DateTime? _from, _until;
   String? _error;
+
+  @override
+  void dispose() {
+    _count.dispose();
+    super.dispose();
+  }
 
   String _wholeText() {
     final stored = widget.note.plainText.trim();
@@ -52,6 +66,11 @@ class _QuizSetupDialogState extends State<_QuizSetupDialog> {
   }
 
   void _submit() {
+    final count = int.tryParse(_count.text.trim(), radix: 10);
+    if (!AiQuizLimits.acceptsCount(count)) {
+      _showError(AiQuizLimits.invalidCount);
+      return;
+    }
     if (_scope == _Scope.dates) {
       if (_from == null && _until == null) {
         _showError('Elige al menos una fecha.');
@@ -93,7 +112,11 @@ class _QuizSetupDialogState extends State<_QuizSetupDialog> {
         'La selección supera los {limit} caracteres. Elige menos temas o acota las fechas.',
       );
     } else {
-      Navigator.pop(context, (text: source, difficulty: _difficulty));
+      Navigator.pop(context, (
+        text: source,
+        difficulty: _difficulty,
+        questionCount: count!,
+      ));
     }
   }
 
@@ -189,9 +212,26 @@ class _QuizSetupDialogState extends State<_QuizSetupDialog> {
                 ChoiceChip(
                   label: Text(tr(context, _difficultyLabel(difficulty))),
                   selected: _difficulty == difficulty,
-                  onSelected: (_) => setState(() => _difficulty = difficulty),
+                  onSelected: (_) => setState(() {
+                    _difficulty = difficulty;
+                    if (!_customCount)
+                      _count.text = '${difficulty.suggestedCount}';
+                  }),
                 ),
             ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('quiz-question-count'),
+            controller: _count,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(
+              labelText: tr(context, 'Cantidad de preguntas'),
+            ),
+            onChanged: (_) => setState(() {
+              _customCount = true;
+              _error = null;
+            }),
           ),
           const SizedBox(height: 12),
           Text(tr(context, 'Contenido del cuestionario')),

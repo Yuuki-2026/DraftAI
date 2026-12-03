@@ -81,6 +81,51 @@ Future<void> _openQuiz(WidgetTester tester, AiService service) async {
 }
 
 void main() {
+  test(
+    'Rechaza una cantidad distinta de la solicitada en una sola llamada',
+    () async {
+      var calls = 0;
+      final client = MockClient((request) async {
+        calls++;
+        expect(request.body, contains('exactamente 2 preguntas'));
+        return http.Response(
+          jsonEncode({
+            'choices': [
+              {
+                'message': {
+                  'content': jsonEncode({
+                    'questions': [
+                      {
+                        'question': '¿Qué es una página?',
+                        'options': ['Uno', 'Dos', 'Tres', 'Cuatro'],
+                        'answerIndex': 0,
+                      },
+                    ],
+                  }),
+                },
+              },
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      });
+      addTearDown(client.close);
+      final ai = DirectAi(
+        endpoint: Uri.parse('https://api.openai.com/v1/'),
+        apiKey: 'simulada',
+        model: 'gpt-6-luna',
+        provider: AiProvider.openAi,
+        client: client,
+      );
+      await expectLater(
+        ai.generateQuiz('La memoria se divide en páginas.', questionCount: 2),
+        throwsA(isA<AppFailure>()),
+      );
+      expect(calls, 1);
+    },
+  );
+
   testWidgets(
     'El cuestionario valida antes de enviar y repite sin otra llamada',
     (tester) async {
@@ -141,6 +186,18 @@ void main() {
 
       await tester.tap(find.text('Difícil'));
       await tester.pumpAndSettle();
+      final count = find.byKey(const Key('quiz-question-count'));
+      expect(tester.widget<TextField>(count).controller!.text, '8');
+      for (final invalid in ['0', '-1', '2.5', '11']) {
+        await tester.enterText(count, invalid);
+        await tester.tap(generate);
+        await tester.pumpAndSettle();
+        expect(find.text(AiQuizLimits.invalidCount), findsOneWidget);
+        expect(requests, isEmpty);
+      }
+      await tester.enterText(count, '3');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Seleccionar temas'));
       await tester.pumpAndSettle();
       await tester.tap(
@@ -157,6 +214,7 @@ void main() {
       expect(payload['reasoning_effort'], 'low');
       final messages = payload['messages'] as List;
       expect(messages.first['content'], contains('razonar en varios pasos'));
+      expect(messages.first['content'], contains('exactamente 3 preguntas'));
       expect(messages.last['content'], contains('8196'));
       expect(messages.last['content'], isNot(contains('Segmentación')));
 

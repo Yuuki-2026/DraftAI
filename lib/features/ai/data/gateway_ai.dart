@@ -320,7 +320,14 @@ class GatewayAi implements AiService, AiConnection, AiRunMetadata {
   Future<List<AiQuizQuestion>> generateQuiz(
     String text, {
     AiQuizDifficulty difficulty = AiQuizDifficulty.intermediate,
-  }) => _run((remote) => remote.generateQuiz(text, difficulty: difficulty));
+    int? questionCount,
+  }) => _run(
+    (remote) => remote.generateQuiz(
+      text,
+      difficulty: difficulty,
+      questionCount: questionCount,
+    ),
+  );
 
   @override
   Future<AnalysisProposal> analyze(List<PickedFile> files, Library library) =>

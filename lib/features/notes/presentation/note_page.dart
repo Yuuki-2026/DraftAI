@@ -1087,6 +1087,7 @@ class _NotePageState extends ConsumerState<NotePage> {
         noteTitle: note.title,
         text: setup.text,
         difficulty: setup.difficulty,
+        questionCount: setup.questionCount,
       ),
     );
   }

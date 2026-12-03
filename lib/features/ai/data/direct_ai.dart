@@ -196,11 +196,16 @@ class DirectAi implements AiService, AiRunMetadata {
   Future<List<AiQuizQuestion>> generateQuiz(
     String text, {
     AiQuizDifficulty difficulty = AiQuizDifficulty.intermediate,
+    int? questionCount,
   }) async {
     if (text.trim().isEmpty || text.length > aiTextCharacterLimit) {
       throw const AppFailure(
         'El apunte debe tener texto y no superar 12000 caracteres.',
       );
+    }
+    final count = questionCount ?? difficulty.suggestedCount;
+    if (!AiQuizLimits.acceptsCount(count)) {
+      throw const AppFailure(AiQuizLimits.invalidCount);
     }
     final instruction = switch (difficulty) {
       AiQuizDifficulty.easy => 'Pregunta por definiciones y hechos básicos.',
@@ -213,7 +218,8 @@ class DirectAi implements AiService, AiRunMetadata {
       {
         'role': 'system',
         'content':
-            '$_notesOnly Crea de 3 a 5 preguntas de opción múltiple únicamente con el material seleccionado. '
+            '$_notesOnly Crea exactamente $count preguntas de opción múltiple distintas únicamente con el material seleccionado. '
+            'Si el material no permite generar esa cantidad sin repetir ideas ni inventar datos, devuelve {"questions":[]}. '
             'Conserva su idioma. $instruction Cada pregunta debe tener cuatro opciones distintas y '
             'una respuesta correcta. Explica brevemente por qué es correcta y muestra el paso '
             'clave si hay cálculo. Devuelve solo JSON válido con esta estructura: '
@@ -223,12 +229,14 @@ class DirectAi implements AiService, AiRunMetadata {
     ]);
     final value = _decodeJson(response);
     final rawQuestions = value['questions'];
-    if (rawQuestions is! List ||
-        rawQuestions.length < 3 ||
-        rawQuestions.length > 5) {
+    if (rawQuestions is List && rawQuestions.isEmpty) {
+      throw const AppFailure(AiQuizLimits.insufficientContent);
+    }
+    if (rawQuestions is! List || rawQuestions.length != count) {
       throw const AppFailure('La IA devolvió un cuestionario incompleto.');
     }
     final questions = <AiQuizQuestion>[];
+    final prompts = <String>{};
     for (final raw in rawQuestions) {
       if (raw is! Map) {
         throw const AppFailure('La IA devolvió una pregunta no válida.');
@@ -248,6 +256,9 @@ class DirectAi implements AiService, AiRunMetadata {
             (option) => option is! String || option.trim().isEmpty,
           )) {
         throw const AppFailure('La IA devolvió una pregunta no válida.');
+      }
+      if (!prompts.add(prompt.trim().toLowerCase())) {
+        throw const AppFailure('La IA devolvió preguntas repetidas.');
       }
       final options = rawOptions.cast<String>().map((v) => v.trim()).toList();
       if (options.map((v) => v.toLowerCase()).toSet().length != 4) {

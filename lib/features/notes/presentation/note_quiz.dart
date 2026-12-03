@@ -11,11 +11,13 @@ import 'note_reader.dart' show NoteMathText;
 class NoteQuizPage extends ConsumerStatefulWidget {
   final String noteTitle, text;
   final AiQuizDifficulty difficulty;
+  final int questionCount;
   const NoteQuizPage({
     super.key,
     required this.noteTitle,
     required this.text,
     required this.difficulty,
+    required this.questionCount,
   });
 
   @override
@@ -46,7 +48,11 @@ class _NoteQuizPageState extends ConsumerState<NoteQuizPage> {
     try {
       final generated = await ref
           .read(aiPort)
-          .generateQuiz(widget.text, difficulty: widget.difficulty);
+          .generateQuiz(
+            widget.text,
+            difficulty: widget.difficulty,
+            questionCount: widget.questionCount,
+          );
       if (generated.isEmpty) {
         throw const AppFailure(
           'La IA no encontró material para crear preguntas.',

@@ -117,7 +117,26 @@ abstract interface class AiRunMetadata {
   bool get lastWasDemonstration;
 }
 
-enum AiQuizDifficulty { easy, intermediate, hard }
+enum AiQuizDifficulty {
+  easy(3),
+  intermediate(5),
+  hard(8);
+
+  const AiQuizDifficulty(this.suggestedCount);
+  final int suggestedCount;
+}
+
+abstract final class AiQuizLimits {
+  static const minQuestions = 1;
+  static const maxQuestions = 10;
+  static const invalidCount =
+      'Ingresa un número entero entre $minQuestions y $maxQuestions.';
+  static const insufficientContent =
+      'El texto seleccionado no alcanza para esa cantidad de preguntas.';
+
+  static bool acceptsCount(int? count) =>
+      count != null && count >= minQuestions && count <= maxQuestions;
+}
 
 class AiQuizQuestion {
   final String prompt;
@@ -150,6 +169,7 @@ abstract interface class AiService {
   Future<List<AiQuizQuestion>> generateQuiz(
     String text, {
     AiQuizDifficulty difficulty = AiQuizDifficulty.intermediate,
+    int? questionCount,
   });
   Future<AnalysisProposal> analyze(List<PickedFile> files, Library library);
 }

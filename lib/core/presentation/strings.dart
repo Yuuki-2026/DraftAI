@@ -89,6 +89,14 @@ const english = <String, String>{
   'Intermedia': 'Intermediate',
   'Difícil': 'Hard',
   'Contenido del cuestionario': 'Quiz content',
+  'Cantidad de preguntas': 'Number of questions',
+  'Ingresa un número entero entre 1 y 10.':
+      'Enter a whole number from 1 to 10.',
+  'El texto seleccionado no alcanza para esa cantidad de preguntas.':
+      'The selected text does not support that many questions.',
+  'Este servicio no admite elegir la cantidad de preguntas.':
+      'This service does not support choosing the number of questions.',
+  'La IA devolvió preguntas repetidas.': 'AI returned duplicate questions.',
   'Todo el apunte': 'Entire note',
   'Elige al menos una fecha.': 'Choose at least one date.',
   'Selecciona temas o fechas que incluyan texto.':

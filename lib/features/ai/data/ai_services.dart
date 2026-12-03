@@ -33,6 +33,7 @@ class DemonstrationAi implements AiService {
   Future<List<AiQuizQuestion>> generateQuiz(
     String text, {
     AiQuizDifficulty difficulty = AiQuizDifficulty.intermediate,
+    int? questionCount,
   }) async {
     throw const AppFailure('Conecta la IA para generar un cuestionario.');
   }
@@ -190,6 +191,7 @@ class RemoteAi implements AiService, AiRunMetadata, AiAccessProvider {
   Future<List<AiQuizQuestion>> generateQuiz(
     String text, {
     AiQuizDifficulty difficulty = AiQuizDifficulty.intermediate,
+    int? questionCount,
   }) async {
     if (text.trim().isEmpty || text.length > aiTextCharacterLimit) {
       throw const AppFailure(
@@ -198,6 +200,11 @@ class RemoteAi implements AiService, AiRunMetadata, AiAccessProvider {
     }
     if (difficulty != AiQuizDifficulty.intermediate) {
       throw const AppFailure('Este servicio no admite elegir la dificultad.');
+    }
+    if (questionCount != null) {
+      throw const AppFailure(
+        'Este servicio no admite elegir la cantidad de preguntas.',
+      );
     }
     final response = await _post('v1/transform', {
       'text': text,
