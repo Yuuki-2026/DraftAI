@@ -1227,8 +1227,8 @@ class _StoragePageState extends ConsumerState<StoragePage> {
 }
 
 class AboutPage extends StatelessWidget {
-  static const _version = '0.2.3-beta.10';
-  static const _build = 16;
+  static const _version = '0.2.3-beta.11';
+  static const _build = 17;
 
   const AboutPage({super.key});
   @override
