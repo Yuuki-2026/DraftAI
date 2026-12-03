@@ -649,7 +649,7 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
                         maxLines: 4,
                         maxLength: 3000,
                         decoration: InputDecoration(
-                          labelText: tr(context, 'Resumen interno'),
+                          labelText: tr(context, 'Contenido'),
                         ),
                       ),
                   ],

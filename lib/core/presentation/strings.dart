@@ -807,7 +807,11 @@ const extraEnglish = <String, String>{
   'Guardado': 'Saved',
   'Guardar en': 'Save to',
   'Hasta 20 fuentes por lote. La IA procesa grupos de hasta 5 y 10 MB; PDF de hasta 12 páginas, TXT/MD y fotos.': 'Up to 20 sources per batch. AI processes groups of up to 5 files and 10 MB; PDFs up to 12 pages, TXT/MD files, and photos.',
-  'La IA lee las fuentes, prepara un resumen interno y sugiere carpeta y apunte.': 'AI reads the sources, prepares an internal summary, and suggests a folder and note.',
+  'Contenido': 'Content',
+  'Texto leído': 'Extracted text',
+  'Análisis parcial de la fuente': 'Partial source analysis',
+  'La IA explica el contenido y sugiere dónde guardarlo.':
+      'AI explains the content and suggests where to save it.',
   'La IA necesita conexión. Gratis usa Groq; Pro autorizado usa GPT-5 nano para texto, imágenes, PDF y TXT/MD. Cada resultado indica el modelo utilizado. Los planes no procesan pagos.': 'AI requires an internet connection. Free uses Groq; authorized Pro uses GPT-5 nano for text, images, PDF, and TXT/MD. Each result shows the model used. Plans do not process payments.',
   'Licencias': 'Licenses',
   'Mueve los apuntes o elimínalos definitivamente de la papelera antes de borrar la carpeta.': 'Move the notes or permanently delete them from the trash before deleting the folder.',

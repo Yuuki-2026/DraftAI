@@ -4,7 +4,9 @@ import 'dart:typed_data';
 import 'package:draft_ai/features/ai/data/direct_ai.dart';
 import 'package:draft_ai/features/capture/presentation/source_review.dart';
 import 'package:draft_ai/features/notes/domain/entities.dart';
+import 'package:draft_ai/features/notes/domain/note_document.dart';
 import 'package:draft_ai/features/notes/domain/ports.dart';
+import 'package:draft_ai/features/notes/domain/use_cases.dart';
 import 'package:draft_ai/features/notes/presentation/controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -13,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'ai_adapter_test.dart' show IdentityStub;
 import 'support/memory_notes.dart';
 
 PickedFile _textFile(String name) =>
@@ -58,7 +61,141 @@ AnalysisProposal _proposal(
   items: items,
 );
 
+class _SourceMedia extends Fake implements MediaRepository {
+  @override
+  Future<Attachment> store(PickedFile file) async =>
+      Attachment(file.name.replaceAll('.', '_'), file.name, file.mime);
+
+  @override
+  Future<Uint8List> read(Attachment attachment) async => base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAACgAAAAYCAIAAAAH5iiXAAAAKElEQVR4nGMIKJgwIIhh1OJRi0ctHrV41OJRi4ePxQBOHew9RmApdgAAAABJRU5ErkJggg==',
+  );
+}
+
 void main() {
+  testWidgets(
+    'Guarda el contenido al lado de cada adjunto en el mismo apunte',
+    (tester) async {
+      tester.view.physicalSize = const Size(600, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final repository = MemoryNotes();
+      addTearDown(repository.close);
+      const folder = Folder('study', 'Sistemas Operativos', 0xffffffff);
+      final note = Note(
+        id: 'memory',
+        folderId: folder.id,
+        title: 'Unidad 3',
+        createdAt: DateTime(2026, 11, 30),
+        updatedAt: DateTime(2026, 11, 30),
+        plainText: 'Contenido previo',
+        summary: 'Resumen previo',
+        summaryModel: 'modelo previo',
+      );
+      await repository.saveFolder(folder);
+      await repository.save(note);
+      final library = await repository.load();
+      final media = _SourceMedia();
+      final drafts = <SourceDraft>[];
+      for (final (name, mime, explanation, partial) in [
+        (
+          'pizarra.png',
+          'image/png',
+          '**Paginación** divide la memoria.',
+          false,
+        ),
+        (
+          'clase.pdf',
+          'application/pdf',
+          'Los marcos alojan las páginas.',
+          true,
+        ),
+      ]) {
+        final bytes = await media.read(Attachment('fixture', name, mime));
+        drafts.add(
+          SourceDraft(
+            PickedFile(name, mime, bytes),
+            AnalysisProposal(
+              text: '',
+              summary: explanation,
+              title: note.title,
+              topic: 'Memoria',
+              folderName: folder.name,
+              folderId: folder.id,
+              noteId: note.id,
+              model: 'modelo de prueba',
+              partial: partial,
+            ),
+            library,
+          ),
+        );
+      }
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            notesPort.overrideWithValue(repository),
+            mediaPort.overrideWithValue(media),
+            identityPort.overrideWithValue(IdentityStub()),
+            profileVaultPort.overrideWithValue(MemoryProfiles()),
+            actionsPort.overrideWithValue(
+              NoteActions(repository, DateTime.now, () => 'generated'),
+            ),
+          ],
+          child: MaterialApp(
+            locale: const Locale('es'),
+            supportedLocales: const [Locale('es')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            home: SourceReviewPage(drafts: drafts),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continuar y organizar lote'));
+      await tester.pumpAndSettle();
+
+      final saved = (await repository.load()).active.single;
+      expect(saved.summary, note.summary);
+      expect(saved.summaryModel, note.summaryModel);
+      expect(saved.attachments.map((a) => a.name), [
+        'pizarra.png',
+        'clase.pdf',
+      ]);
+      final ops = NoteDocument.delta(saved);
+      final elements = ops.map((op) => op['insert']).toList();
+      int attachment(String id) => elements.indexWhere(
+        (e) => e is Map && NoteDocument.mediaId(e[NoteDocument.mediaKey]) == id,
+      );
+      final first = attachment('pizarra_png');
+      final second = attachment('clase_pdf');
+      final photoContent = elements.indexWhere(
+        (e) => e is String && e.contains('Contenido · pizarra.png'),
+      );
+      final pdfContent = elements.indexWhere(
+        (e) => e is String && e.contains('Contenido · clase.pdf'),
+      );
+      expect(photoContent, greaterThanOrEqualTo(0));
+      expect(first, greaterThan(photoContent));
+      expect(pdfContent, greaterThan(first));
+      expect(second, greaterThan(pdfContent));
+      expect(saved.plainText, contains('Paginación divide la memoria.'));
+      expect(saved.plainText, contains('Los marcos alojan las páginas.'));
+      expect(saved.plainText, contains('Generado por IA · modelo de prueba'));
+      expect(saved.plainText, contains('Análisis parcial de la fuente'));
+      expect(
+        ops,
+        contains(
+          equals({
+            'insert': 'Paginación',
+            'attributes': {'bold': true},
+          }),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   test('El lote rechaza índices de fuentes repetidos y fuera de rango', () {
     final files = [_textFile('a.txt'), _textFile('b.md')];
     for (final invalid in [0, 2, -1]) {

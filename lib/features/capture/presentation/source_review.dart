@@ -190,7 +190,7 @@ class _AnalysisState extends ConsumerState<SourceAnalysisPage> {
                   error ??
                       tr(
                         context,
-                        'La IA lee las fuentes, prepara un resumen interno y sugiere carpeta y apunte.',
+                        'La IA explica el contenido y sugiere dónde guardarlo.',
                       ),
                   textAlign: TextAlign.center,
                 ),
@@ -303,6 +303,10 @@ class _ReviewState extends ConsumerState<SourceReviewPage> {
       message(context, 'Elige un destino para cada fuente seleccionada.');
       return;
     }
+    final contentLabel = tr(context, 'Contenido');
+    final attribution = tr(context, 'Generado por IA');
+    final extracted = tr(context, 'Texto leído');
+    final partial = tr(context, 'Análisis parcial de la fuente');
     setState(() => busy = true);
     Note? last;
     await runAction(context, () async {
@@ -339,29 +343,45 @@ class _ReviewState extends ConsumerState<SourceReviewPage> {
           if (!d.file.mime.startsWith('text/')) {
             added.add(await ref.read(mediaPort).store(d.file));
           }
+          final content = d.summary.trim();
+          final text = d.text.trim();
+          final hasContent = content.isNotEmpty;
+          final name = (added.firstOrNull?.name ?? d.file.name).replaceAll(
+            RegExp(r'[\r\n\u2028\u2029]+'),
+            ' ',
+          );
           final ops = <Map<String, dynamic>>[
             ...NoteDocument.delta(note),
-            if (d.text.trim().isNotEmpty)
+            if (!hasContent && text.isNotEmpty)
               ...NoteDocument.formatted(
-                '${note.plainText.isEmpty ? '' : '## ${d.proposal?.title ?? targetTitle}\n'}${d.text}',
+                '${note.plainText.isEmpty ? '' : '## ${d.proposal?.title ?? targetTitle}\n'}$text',
               ),
+            if (hasContent) ...[
+              {'insert': '$contentLabel · $name'},
+              {
+                'insert': '\n',
+                'attributes': {'header': 2},
+              },
+            ],
             for (final a in added) ...[
               {
                 'insert': {NoteDocument.mediaKey: NoteDocument.mediaData(a.id)},
               },
               {'insert': '\n'},
             ],
+            if (hasContent) ...[
+              ...NoteDocument.formatted(content),
+              {
+                'insert':
+                    '$attribution${d.model.isEmpty ? '' : ' · ${d.model}'}\n',
+              },
+              if (d.proposal?.partial == true) {'insert': '$partial\n'},
+              if (text.isNotEmpty && text != content) ...[
+                {'insert': '$extracted\n'},
+                ...NoteDocument.formatted(text),
+              ],
+            ],
           ];
-          final summary = d.summary.trim().isEmpty
-              ? note.summary
-              : [
-                  if (note.summary.isNotEmpty) note.summary,
-                  d.summary.trim(),
-                ].join('\n\n');
-          final models = {
-            if (note.summaryModel.isNotEmpty) note.summaryModel,
-            if (d.model.isNotEmpty) d.model,
-          }.join(' · ');
           final updated = note.copyWith(
             document: jsonEncode(ops),
             documentVersion: 2,
@@ -369,8 +389,6 @@ class _ReviewState extends ConsumerState<SourceReviewPage> {
                 .toPlainText()
                 .replaceAll('\uFFFC', '')
                 .trimRight(),
-            summary: summary,
-            summaryModel: models,
             attachments: [...note.attachments, ...added],
             updatedAt: DateTime.now().toUtc(),
           );
@@ -531,21 +549,23 @@ class _ReviewState extends ConsumerState<SourceReviewPage> {
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
             title: Text(
-              tr(context, 'Texto y resumen'),
+              tr(context, d.summary.isEmpty ? 'Texto leído' : 'Contenido'),
               style: const TextStyle(fontSize: 12),
             ),
             children: [
-              if (d.text.isNotEmpty) RichAiText(d.text),
-              if (d.summary.isNotEmpty) ...[
-                const Divider(),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    tr(context, 'Resumen interno'),
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+              if (d.summary.isNotEmpty) RichAiText(d.summary),
+              if (d.text.isNotEmpty && d.text.trim() != d.summary.trim()) ...[
+                if (d.summary.isNotEmpty) ...[
+                  const Divider(),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      tr(context, 'Texto leído'),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
                   ),
-                ),
-                RichAiText(d.summary),
+                ],
+                RichAiText(d.text),
               ],
             ],
           ),
