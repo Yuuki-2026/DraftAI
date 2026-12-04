@@ -102,25 +102,35 @@ void main() {
       final firstHidden = _folderNote('Matemáticas ${preview + 1}', grid: grid);
       final last = _folderNote('Matemáticas 7', grid: grid);
       final other = _folderNote('Física ${preview + 1}', grid: grid);
+      final less = find.text('Mostrar menos');
       expect(firstVisible, findsOneWidget);
       expect(firstHidden, findsNothing);
       expect(other, findsNothing);
+      expect(
+        tester.getCenter(more).dy,
+        greaterThan(tester.getCenter(firstVisible).dy),
+      );
 
       await _tap(tester, more);
       expect(find.byType(SearchPage), findsNothing);
       expect(firstHidden, findsOneWidget);
       expect(last, findsOneWidget);
       expect(other, findsNothing);
+      expect(tester.getCenter(less).dy, greaterThan(tester.getCenter(last).dy));
 
       await _tap(tester, last);
       expect(tester.widget<NotePage>(find.byType(NotePage)).note.id, 'm-7');
       await _tap(tester, find.byTooltip('Volver'));
       expect(last, findsOneWidget);
 
-      await _tap(tester, find.text('Mostrar menos'));
+      await _tap(tester, less);
       expect(firstVisible, findsOneWidget);
       expect(firstHidden, findsNothing);
       expect(other, findsNothing);
+      expect(
+        tester.getCenter(more).dy,
+        greaterThan(tester.getCenter(firstVisible).dy),
+      );
 
       final search = find.text(grid ? 'Abrir' : 'Buscar en carpeta').first;
       await _tap(tester, search);

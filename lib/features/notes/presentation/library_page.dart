@@ -563,7 +563,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           ],
         ),
         children: [
-          for (final note in notes.take(previewLimit)) _folderNoteRow(note),
+          for (final note in notes.take(expanded ? notes.length : previewLimit))
+            _folderNoteRow(note),
           if (notes.length > previewLimit)
             Wrap(
               alignment: WrapAlignment.center,
@@ -583,8 +584,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                 ),
               ],
             ),
-          if (expanded)
-            for (final note in notes.skip(previewLimit)) _folderNoteRow(note),
           OutlinedButton.icon(
             onPressed: () => createNote(context, ref, folderId: f.id),
             icon: const Icon(Icons.add, size: 16),
@@ -674,16 +673,16 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           Meta('${notes.length} ${tr(context, 'apuntes')}'),
           if (notes.isNotEmpty) ...[
             const SizedBox(height: 9),
-            for (final note in notes.take(previewLimit)) _folderGridNote(note),
+            for (final note in notes.take(
+              expanded ? notes.length : previewLimit,
+            ))
+              _folderGridNote(note),
             if (notes.length > previewLimit)
               _folderNotesToggle(
                 folder.id,
                 '+${notes.length - previewLimit} ${tr(context, 'más')}',
                 expanded,
               ),
-            if (expanded)
-              for (final note in notes.skip(previewLimit))
-                _folderGridNote(note),
           ] else ...[
             const SizedBox(height: 9),
             Text(
