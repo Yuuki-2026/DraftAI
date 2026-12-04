@@ -927,8 +927,9 @@ class DocumentExport
           final converted = await frame.image.toByteData(
             format: ui.ImageByteFormat.png,
           );
-          if (converted == null)
+          if (converted == null) {
             throw const AppFailure('No se pudo preparar una imagen para Word.');
+          }
           bytes = converted.buffer.asUint8List();
           extension = 'png';
         }
@@ -962,7 +963,7 @@ class DocumentExport
       _add(
         zip,
         'word/footer1.xml',
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t>${footerText}</w:t></w:r>$pageField</w:p></w:ftr>',
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t>$footerText</w:t></w:r>$pageField</w:p></w:ftr>',
       );
       _add(
         zip,

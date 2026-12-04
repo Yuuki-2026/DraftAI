@@ -554,9 +554,7 @@ class _NotePageState extends ConsumerState<NotePage> {
                     children: [
                       Expanded(
                         child: Meta(
-                          tr(context, 'Actualizado') +
-                              ' ' +
-                              dateLabel(note.updatedAt),
+                          '${tr(context, 'Actualizado')} ${dateLabel(note.updatedAt)}',
                         ),
                       ),
                       IconButton(
@@ -1095,10 +1093,11 @@ class _NotePageState extends ConsumerState<NotePage> {
   Future<void> _trashNote() async {
     if (!await _resolveChanges() || !mounted) return;
     if (!await confirm(
-      context,
-      'Enviar a la papelera',
-      'El apunte podrá restaurarse desde la papelera.',
-    )) {
+          context,
+          'Enviar a la papelera',
+          'El apunte podrá restaurarse desde la papelera.',
+        ) ||
+        !mounted) {
       return;
     }
     await runAction(context, () async {
@@ -2174,8 +2173,9 @@ Future<void> exportMenu(
         ),
       ),
     );
-    if (context.mounted)
+    if (context.mounted) {
       message(context, tr(context, 'Copiado al portapapeles.'));
+    }
     return;
   }
   await runAction(context, () async {

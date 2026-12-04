@@ -202,20 +202,28 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       );
       if (!mounted) return;
       final ctrl = ref.read(controllerProvider.notifier);
-      if (action == 'edit') openPage(context, NotePage(note: note, edit: true));
-      if (action == 'search') openPage(context, const SearchPage());
-      if (action == 'export') await exportMenu(context, ref, [note]);
-      if (action == 'ai') openPage(context, AiPage(initialNotes: [note]));
-      if (action == 'restore')
-        await runAction(context, () => ctrl.restore(note));
-      if (action == 'trash') await runAction(context, () => ctrl.trash(note));
-      if (action == 'delete' &&
-          await confirm(
-            context,
-            'Eliminar definitivamente',
-            'Se eliminará este apunte y sus archivos. Esta acción no se puede deshacer.',
-          )) {
-        if (mounted) await runAction(context, () => ctrl.remove(note));
+      switch (action) {
+        case 'edit':
+          openPage(context, NotePage(note: note, edit: true));
+        case 'search':
+          openPage(context, const SearchPage());
+        case 'export':
+          await exportMenu(context, ref, [note]);
+        case 'ai':
+          openPage(context, AiPage(initialNotes: [note]));
+        case 'restore':
+          await runAction(context, () => ctrl.restore(note));
+        case 'trash':
+          await runAction(context, () => ctrl.trash(note));
+        case 'delete':
+          if (await confirm(
+                context,
+                'Eliminar definitivamente',
+                'Se eliminará este apunte y sus archivos. Esta acción no se puede deshacer.',
+              ) &&
+              mounted) {
+            await runAction(context, () => ctrl.remove(note));
+          }
       }
     },
   );
@@ -869,8 +877,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                         context,
                         'Vaciar papelera',
                         'Se eliminarán todos los apuntes de la papelera y sus archivos. Esta acción no se puede deshacer.',
-                      ))
+                      )) {
                         return;
+                      }
                       if (!mounted) return;
                       await runAction(context, () async {
                         for (final n in lib.trash) {
@@ -1011,15 +1020,17 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                                 context,
                                 'Eliminar definitivamente',
                                 'Se eliminará este apunte y sus archivos. Esta acción no se puede deshacer.',
-                              ))
+                              )) {
                                 return;
-                              if (mounted)
+                              }
+                              if (mounted) {
                                 await runAction(
                                   context,
                                   () => ref
                                       .read(controllerProvider.notifier)
                                       .remove(n),
                                 );
+                              }
                             },
                           ),
                         ],

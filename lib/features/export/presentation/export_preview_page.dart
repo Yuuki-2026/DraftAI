@@ -90,7 +90,6 @@ class _ExportPreviewPageState extends ConsumerState<ExportPreviewPage> {
   void _reorderParts(Note note, int oldIndex, int newIndex) {
     final order = _partOrder(note);
     if (oldIndex < 0 || oldIndex >= order.length) return;
-    if (newIndex > oldIndex) newIndex--;
     newIndex = newIndex.clamp(0, order.length - 1);
     final part = order.removeAt(oldIndex);
     order.insert(newIndex, part);
@@ -382,7 +381,7 @@ class _PreviewSheet extends ConsumerWidget {
                       buildDefaultDragHandles: false,
                       padding: EdgeInsets.zero,
                       itemCount: partOrder.length,
-                      onReorder: onReorder,
+                      onReorderItem: onReorder,
                       itemBuilder: (context, index) {
                         final partIndex = partOrder[index];
                         final part = parts[partIndex];
@@ -517,8 +516,9 @@ class _PreviewAttachmentState extends ConsumerState<_PreviewAttachment> {
     final attachment = widget.note.attachments
         .where((value) => value.id == widget.attachmentId)
         .firstOrNull;
-    if (attachment == null || !attachment.mime.startsWith('image/'))
+    if (attachment == null || !attachment.mime.startsWith('image/')) {
       return null;
+    }
     return ref.read(mediaPort).read(attachment);
   }
 

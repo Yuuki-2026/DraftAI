@@ -260,7 +260,7 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
     final activeNotes = lib.active;
     final folderNotes = activeNotes.where((n) => n.folderId == d.folderId);
     final notes = folderNotes
-        .where((n) => norm(n.title + ' ' + n.topic).contains(query))
+        .where((n) => norm('${n.title} ${n.topic}').contains(query))
         .toList();
     final folderId = step == 2 ? d.resolveDestinationFolderId(lib) : d.folderId;
     final folder =
@@ -326,7 +326,7 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
                             : _addingPhotos
                             ? 'Añadiendo fotos…'
                             : step < 2
-                            ? 'Continuar al paso ' + (step + 2).toString()
+                            ? 'Continuar al paso ${step + 2}'
                             : _nextUnreviewedIndex != null
                             ? 'Siguiente fuente'
                             : widget.reviewOnly
@@ -359,12 +359,7 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
                     ),
                     const Spacer(),
                     Meta(
-                      tr(context, 'PASO') +
-                          ' ' +
-                          (step + 1).toString() +
-                          ' ' +
-                          tr(context, 'DE') +
-                          ' 3',
+                      '${tr(context, 'PASO')} ${step + 1} ${tr(context, 'DE')} 3',
                     ),
                   ],
                 ),
@@ -395,16 +390,10 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Meta(
-                              drafts.length.toString() +
-                                  ' ' +
-                                  tr(context, 'fuentes en el lote'),
+                              '${drafts.length} ${tr(context, 'fuentes en el lote')}',
                             ),
                           ),
-                          Meta(
-                            (index + 1).toString() +
-                                ' / ' +
-                                drafts.length.toString(),
-                          ),
+                          Meta('${index + 1} / ${drafts.length}'),
                           IconButton(
                             visualDensity: VisualDensity.compact,
                             onPressed: index == 0 || busy
@@ -519,30 +508,26 @@ class _DestinationState extends ConsumerState<DestinationPicker> {
                   const SizedBox(height: 12),
                 ],
                 if (step == 0) ...[
-                  for (final f in folders)
-                    row(
-                      f.name,
-                      lib.active
-                              .where((n) => n.folderId == f.id)
-                              .length
-                              .toString() +
-                          ' ' +
-                          tr(context, 'apuntes') +
-                          ' · ' +
-                          lib.active
-                              .where((n) => n.folderId == f.id)
-                              .take(2)
-                              .map((n) => n.title)
-                              .join(', '),
-                      d.folderId == f.id,
+                  ...folders.map((folder) {
+                    final previewNotes = activeNotes
+                        .where((note) => note.folderId == folder.id)
+                        .toList(growable: false);
+                    final titles = previewNotes
+                        .take(2)
+                        .map((note) => note.title);
+                    return row(
+                      folder.name,
+                      '${previewNotes.length} ${tr(context, 'apuntes')} · ${titles.join(', ')}',
+                      d.folderId == folder.id,
                       Icons.description_outlined,
                       () => setState(() {
-                        d.folderId = f.id;
-                        d.folderName = f.name;
+                        d.folderId = folder.id;
+                        d.folderName = folder.name;
                         d.noteId = null;
                         createFolder = false;
                       }),
-                    ),
+                    );
+                  }),
                   if (folders.isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(12),

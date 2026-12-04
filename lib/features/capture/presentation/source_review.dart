@@ -580,7 +580,7 @@ class _ReviewState extends ConsumerState<SourceReviewPage> {
   );
   @override
   Widget build(BuildContext context) {
-    if (widget.manual)
+    if (widget.manual) {
       return DestinationPicker(
         drafts: widget.drafts,
         onAddPhotos: widget.onAddPhotos,
@@ -591,6 +591,7 @@ class _ReviewState extends ConsumerState<SourceReviewPage> {
           await _save();
         },
       );
+    }
     final lib = ref.watch(libraryProvider).value ?? const Library([], [], []);
     final list = widget.manual ? [widget.drafts[index]] : widget.drafts;
     return PopScope(

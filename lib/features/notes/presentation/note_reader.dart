@@ -349,8 +349,9 @@ class NoteReader extends StatelessWidget {
         final rawBackground = attrs['background'];
         if (!date &&
             raw is String &&
-            RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(raw))
+            RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(raw)) {
           color = Color(int.parse('FF${raw.substring(1)}', radix: 16));
+        }
         if (!date &&
             rawBackground is String &&
             RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(rawBackground)) {

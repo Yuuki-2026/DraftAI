@@ -300,12 +300,12 @@ class SelectionColorButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = tr(context, isBackground ? 'Resaltador' : 'Color de texto');
-    final action = () => showSelectionColorPicker(
+    Future<void> action() => showSelectionColorPicker(
       context: context,
       controller: controller,
       isBackground: isBackground,
       onDismissKeyboard: onDismissKeyboard,
-      onPersistentColorChanged: onPersistentColorChanged ?? (_, __) {},
+      onPersistentColorChanged: onPersistentColorChanged ?? (_, _) {},
     );
     if (isBackground) {
       return IconButton(
