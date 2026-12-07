@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/widgets.dart' as pw;
 
 import '../domain/entities.dart';
@@ -8,8 +9,6 @@ import '../domain/folder_names.dart';
 import '../domain/note_document.dart';
 import '../domain/note_sections.dart';
 import '../domain/ports.dart';
-
-part 'example_course_notes.dart';
 
 typedef _ExampleCourse = ({String name, int color, List<_ExampleNote> notes});
 typedef _ExampleNote = ({
@@ -40,11 +39,12 @@ class ExampleLibrary implements ExampleService {
 
     final prefix = 'demo_${newId()}_';
     final folderNames = library.folders.map((folder) => folder.name).toList();
+    final courses = await _loadExampleCourses();
     final files = await _createMedia();
     final stored = <Attachment>[];
     var count = 0;
     try {
-      for (final (courseIndex, course) in _exampleCourses.indexed) {
+      for (final (courseIndex, course) in courses.indexed) {
         final folder = Folder(
           '${prefix}folder$courseIndex',
           FolderNames.available(course.name, folderNames),
@@ -76,6 +76,30 @@ class ExampleLibrary implements ExampleService {
     }
     return count;
   });
+
+  static Future<List<_ExampleCourse>> _loadExampleCourses() async {
+    final raw = await rootBundle.loadString('assets/data/example_courses.json');
+    final decoded = jsonDecode(raw) as List<dynamic>;
+    return [
+      for (final course in decoded.cast<Map<String, dynamic>>())
+        (
+          name: course['name'] as String,
+          color: course['color'] as int,
+          notes: [
+            for (final note
+                in (course['notes'] as List<dynamic>)
+                    .cast<Map<String, dynamic>>())
+              (
+                topic: note['topic'] as String,
+                createdOn: note['createdOn'] as String,
+                updatedOn: note['updatedOn'] as String,
+                media: _ExampleMedia.values.byName(note['media'] as String),
+                content: note['content'] as String,
+              ),
+          ],
+        ),
+    ];
+  }
 
   static Note _makeNote(
     _ExampleNote sample, {
@@ -199,7 +223,7 @@ class ExampleLibrary implements ExampleService {
             children: [
               pw.Text(
                 'DraftAI - Documento de ejemplo',
-                style: pw.TextStyle(fontSize: 22),
+                style: const pw.TextStyle(fontSize: 22),
               ),
               pw.SizedBox(height: 20),
               pw.Text(

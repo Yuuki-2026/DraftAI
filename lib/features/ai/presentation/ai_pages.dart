@@ -180,14 +180,14 @@ class _AiPageState extends ConsumerState<AiPage> {
                         )
                       : const Icon(Icons.chevron_right),
                 ),
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
               Meta(tr(context, 'MOTOR CONTEXTUAL')),
-              SizedBox(height: 8),
+              const SizedBox(height: 8),
               Text(
                 external ? 'Enviar a una IA externa' : 'Generar resumen',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -210,7 +210,7 @@ class _AiPageState extends ConsumerState<AiPage> {
                   ),
                 ],
               ),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
                 children: [
@@ -233,7 +233,7 @@ class _AiPageState extends ConsumerState<AiPage> {
                 ],
               ),
               if (byDates) ...[
-                SectionTitle('Ventana temporal'),
+                const SectionTitle('Ventana temporal'),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -362,7 +362,7 @@ class _AiPageState extends ConsumerState<AiPage> {
                 ),
               ],
               if (external) ...[
-                SectionTitle('Añadir instrucción'),
+                const SectionTitle('Añadir instrucción'),
                 for (final s in [
                   'Genera un mapa mental en Markdown y Mermaid.',
                   'Genera una infografía con jerarquía y secciones.',
@@ -384,7 +384,7 @@ class _AiPageState extends ConsumerState<AiPage> {
               ],
               if (!external && !ref.read(aiPort).configured)
                 Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
                   child: Surface(
                     child: Text(
                       tr(
@@ -400,11 +400,11 @@ class _AiPageState extends ConsumerState<AiPage> {
                   'Solo se enviarán los apuntes y temas marcados. Las fechas filtran la última edición de cada tema.',
                 ),
               ),
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: busy ? null : () => _generate(lib),
                 icon: busy
-                    ? SizedBox(
+                    ? const SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
@@ -439,7 +439,7 @@ class _AiPageState extends ConsumerState<AiPage> {
                     ],
                   ),
                 ),
-                SizedBox(height: 12),
+                const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -466,7 +466,7 @@ class _AiPageState extends ConsumerState<AiPage> {
                   ],
                 ),
               ],
-              SizedBox(height: 28),
+              const SizedBox(height: 28),
             ],
           ),
         ),

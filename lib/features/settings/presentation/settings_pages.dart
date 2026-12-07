@@ -137,56 +137,56 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(child: DraftAiLogo(size: 82)),
-                SizedBox(height: 16),
+                const Center(child: DraftAiLogo(size: 82)),
+                const SizedBox(height: 16),
                 Text(
                   tr(context, 'DraftAI'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w600),
+                  style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 10),
                 Center(child: Pill(tr(context, 'Beta · En pruebas'))),
-                SizedBox(height: 24),
+                const SizedBox(height: 24),
                 Text(
                   tr(context, 'Bienvenido'),
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
-                SizedBox(height: 9),
+                const SizedBox(height: 9),
                 Text(
                   tr(
                     context,
                     'Tus apuntes, imágenes y aprendizajes organizados en un solo espacio.',
                   ),
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 14,
                     height: 1.6,
                     color: AppColors.muted,
                   ),
                 ),
-                SizedBox(height: 24),
+                const SizedBox(height: 24),
                 FilledButton.icon(
                   onPressed: busy ? null : () => _enter(true),
                   icon: const Icon(Icons.account_circle_outlined, size: 20),
                   label: Text(tr(context, 'Iniciar sesión con Google')),
                 ),
-                SizedBox(height: 12),
+                const SizedBox(height: 12),
                 OutlinedButton(
                   key: const Key('guest-enter'),
                   onPressed: busy ? null : () => _enter(false),
                   child: Text(tr(context, 'Continuar sin cuenta')),
                 ),
                 if (busy)
-                  Padding(
+                  const Padding(
                     padding: EdgeInsets.all(16),
                     child: Center(child: CircularProgressIndicator()),
                   ),
-                SizedBox(height: 14),
+                const SizedBox(height: 14),
                 TextButton(
                   onPressed: () =>
                       openPage(context, const InformationPage(kind: 'privacy')),
                   child: Text(
                     tr(context, 'Privacidad'),
-                    style: TextStyle(fontSize: 11),
+                    style: const TextStyle(fontSize: 11),
                   ),
                 ),
               ],
@@ -267,7 +267,7 @@ class ProfilePage extends ConsumerWidget {
           maxWidth: 720,
           child: ListView(
             children: [
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
               Surface(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 18,
@@ -283,7 +283,7 @@ class ProfilePage extends ConsumerWidget {
                         customBorder: const CircleBorder(),
                         child: Stack(
                           children: [
-                            UserAvatar(size: 116),
+                            const UserAvatar(size: 116),
                             Positioned(
                               right: 2,
                               bottom: 2,
@@ -413,7 +413,7 @@ class ProfilePage extends ConsumerWidget {
                 leading: const Icon(Icons.logout, size: 20),
                 title: Text(
                   tr(context, 'Salir'),
-                  style: TextStyle(fontSize: 13),
+                  style: const TextStyle(fontSize: 13),
                 ),
                 onTap: () async {
                   if (googleAccountAvailable &&
@@ -434,7 +434,7 @@ class ProfilePage extends ConsumerWidget {
                   });
                 },
               ),
-              SizedBox(height: 24),
+              const SizedBox(height: 24),
             ],
           ),
         ),
@@ -744,7 +744,7 @@ class PreferencesPage extends ConsumerWidget {
           maxWidth: 640,
           child: ListView(
             children: [
-              SectionTitle('Estilo de página'),
+              const SectionTitle('Estilo de página'),
               Surface(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -779,7 +779,7 @@ class PreferencesPage extends ConsumerWidget {
                   ],
                 ),
               ),
-              SectionTitle('Idioma'),
+              const SectionTitle('Idioma'),
               Surface(
                 padding: EdgeInsets.zero,
                 child: Column(
@@ -806,7 +806,7 @@ class PreferencesPage extends ConsumerWidget {
                   ],
                 ),
               ),
-              SectionTitle('Fuente de la aplicación'),
+              const SectionTitle('Fuente de la aplicación'),
               Surface(
                 padding: EdgeInsets.zero,
                 child: Column(
@@ -837,9 +837,9 @@ class PreferencesPage extends ConsumerWidget {
                   ],
                 ),
               ),
-              SectionTitle('Traslado de apuntes'),
+              const SectionTitle('Traslado de apuntes'),
               const _GuestTransferSettings(),
-              SectionTitle('Tema visual'),
+              const SectionTitle('Tema visual'),
               Surface(
                 child: Column(
                   children: [
@@ -1120,7 +1120,7 @@ class _StoragePageState extends ConsumerState<StoragePage> {
           maxWidth: 640,
           child: ListView(
             children: [
-              SectionTitle('Capacidad local'),
+              const SectionTitle('Capacidad local'),
               Surface(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1133,7 +1133,7 @@ class _StoragePageState extends ConsumerState<StoragePage> {
                       ),
                     ),
                     Meta(tr(context, 'Archivos adjuntos cifrados')),
-                    SizedBox(height: 16),
+                    const SizedBox(height: 16),
                     Text(
                       tr(
                         context,
@@ -1143,7 +1143,7 @@ class _StoragePageState extends ConsumerState<StoragePage> {
                   ],
                 ),
               ),
-              SectionTitle('Acciones de mantenimiento'),
+              const SectionTitle('Acciones de mantenimiento'),
               OutlinedButton.icon(
                 onPressed: busy
                     ? null
@@ -1160,7 +1160,7 @@ class _StoragePageState extends ConsumerState<StoragePage> {
                 icon: const Icon(Icons.cleaning_services_outlined, size: 18),
                 label: Text(tr(context, 'Limpiar caché de exportaciones')),
               ),
-              SizedBox(height: 10),
+              const SizedBox(height: 10),
               OutlinedButton.icon(
                 onPressed: busy || lib == null
                     ? null
@@ -1200,7 +1200,7 @@ class _StoragePageState extends ConsumerState<StoragePage> {
                   ),
                 ),
               ),
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
               Surface(
                 child: Text(
                   tr(
@@ -1209,15 +1209,15 @@ class _StoragePageState extends ConsumerState<StoragePage> {
                   ),
                 ),
               ),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
               Text(
                 tr(
                   context,
                   'Desinstalar la app elimina sus datos y su clave. Exporta antes los apuntes que quieras conservar.',
                 ),
-                style: TextStyle(fontSize: 11, color: AppColors.muted),
+                style: const TextStyle(fontSize: 11, color: AppColors.muted),
               ),
-              SizedBox(height: 28),
+              const SizedBox(height: 28),
             ],
           ),
         ),
@@ -1239,19 +1239,19 @@ class AboutPage extends StatelessWidget {
         maxWidth: 640,
         child: ListView(
           children: [
-            SizedBox(height: 20),
-            Center(child: DraftAiLogo(size: 70)),
-            SizedBox(height: 14),
+            const SizedBox(height: 20),
+            const Center(child: DraftAiLogo(size: 70)),
+            const SizedBox(height: 14),
             Center(
               child: Text(
                 tr(context, 'DraftAI'),
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
               ),
             ),
             Center(
               child: Meta(tr(context, 'Versión $_version · Build $_build')),
             ),
-            SizedBox(height: 20),
+            const SizedBox(height: 20),
             Surface(
               child: Wrap(
                 spacing: 12,
@@ -1263,7 +1263,7 @@ class AboutPage extends StatelessWidget {
                 ],
               ),
             ),
-            SectionTitle('Información'),
+            const SectionTitle('Información'),
             for (final item in [
               ('help', 'Centro de ayuda', Icons.help_outline),
               ('terms', 'Términos de uso', Icons.description_outlined),
@@ -1282,7 +1282,7 @@ class AboutPage extends StatelessWidget {
               leading: const Icon(Icons.code, size: 21),
               title: Text(
                 tr(context, 'Licencias'),
-                style: TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: 13),
               ),
               trailing: const Icon(Icons.chevron_right, size: 18),
               onTap: () => showLicensePage(
@@ -1291,9 +1291,9 @@ class AboutPage extends StatelessWidget {
                 applicationVersion: _version,
               ),
             ),
-            SizedBox(height: 24),
+            const SizedBox(height: 24),
             Center(child: Meta(tr(context, 'TUS IDEAS, SIEMPRE A MANO'))),
-            SizedBox(height: 24),
+            const SizedBox(height: 24),
           ],
         ),
       ),
@@ -1378,7 +1378,7 @@ class InformationPage extends StatelessWidget {
                 SectionTitle(tr(context, s.$1)),
                 Surface(child: SelectableText(tr(context, s.$2))),
               ],
-              SizedBox(height: 28),
+              const SizedBox(height: 28),
             ],
           ),
         ),

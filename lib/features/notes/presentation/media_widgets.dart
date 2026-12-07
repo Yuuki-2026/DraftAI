@@ -30,7 +30,7 @@ class NoteMediaEmbed extends q.EmbedBuilder {
     final data = embedContext.node.value.data;
     final id = NoteDocument.mediaId(data);
     final a = attachments.where((a) => a.id == id).firstOrNull;
-    if (a == null) return SizedBox.shrink();
+    if (a == null) return const SizedBox.shrink();
     return EmbeddedMedia(
       attachment: a,
       gallery: attachments,
@@ -223,7 +223,7 @@ class _EmbeddedMediaState extends ConsumerState<EmbeddedMedia> {
                   return Text(tr(context, 'No se pudo abrir la imagen.'));
                 }
                 if (!s.hasData) {
-                  return SizedBox(
+                  return const SizedBox(
                     height: 100,
                     child: Center(child: CircularProgressIndicator()),
                   );
@@ -685,7 +685,7 @@ class _PdfState extends ConsumerState<PdfAttachmentPage> {
             child: Text(tr(context, 'No se pudo abrir el archivo.')),
           );
         }
-        if (!s.hasData) return Center(child: CircularProgressIndicator());
+        if (!s.hasData) return const Center(child: CircularProgressIndicator());
         final (bytes, count) = s.data!;
         return ListView.builder(
           itemCount: count,

@@ -67,3 +67,5 @@ server/.azure/
 *.dpapi
 APIKey*.txt
 api_key*.txt
+
+.scannerwork/

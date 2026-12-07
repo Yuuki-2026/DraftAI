@@ -181,7 +181,7 @@ class _ExportPreviewPageState extends ConsumerState<ExportPreviewPage> {
               ),
               if (widget.notes.length > 1) ...[
                 const SizedBox(height: 16),
-                SectionTitle('Exportar apuntes seleccionados'),
+                const SectionTitle('Exportar apuntes seleccionados'),
                 Surface(
                   padding: EdgeInsets.zero,
                   child: SegmentedButton<bool>(
@@ -204,7 +204,7 @@ class _ExportPreviewPageState extends ConsumerState<ExportPreviewPage> {
                 ),
               ],
               const SizedBox(height: 12),
-              SectionTitle('Personalizar documento'),
+              const SectionTitle('Personalizar documento'),
               Surface(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
